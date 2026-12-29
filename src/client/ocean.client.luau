@@ -6,11 +6,14 @@ local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
 
 local OCEAN_SIZE = 2048 -- 플레이어를 따라 이동하는 시각 파도 타일 크기
 local GRID_SEGMENTS = 40 -- 40 x 40 칸, 정점 1,681개
 local SURFACE_HEIGHT = 0.25
 local UPDATE_INTERVAL = 1 / 30
+local COLOR_UPDATE_INTERVAL = 0.12
+local FOAM_UPDATE_INTERVAL = 0.10
 
 -- 노멀 맵은 Roblox에 업로드한 뒤 아래 문자열에 에셋 ID를 넣으면 연결할 수 있습니다.
 -- 아직 업로드 전이므로 빈 문자열로 두었습니다.
@@ -35,6 +38,7 @@ local editableMesh = editableMeshOrError
 local vertexIds = {}
 local uvIds = {}
 local basePositions = {}
+local vertexColorIds = {}
 
 local halfSize = OCEAN_SIZE / 2
 local step = OCEAN_SIZE / GRID_SEGMENTS
@@ -44,6 +48,7 @@ for zIndex = 0, GRID_SEGMENTS do
 	vertexIds[zIndex] = {}
 	uvIds[zIndex] = {}
 	basePositions[zIndex] = {}
+	vertexColorIds[zIndex] = {}
 
 	for xIndex = 0, GRID_SEGMENTS do
 		local x = -halfSize + xIndex * step
@@ -77,6 +82,13 @@ for zIndex = 0, GRID_SEGMENTS - 1 do
 	end
 end
 
+-- 정점별 색상 속성 ID: 해안의 얕은 옥색과 먼바다의 짙은 청색을 보간합니다.
+for zIndex = 0, GRID_SEGMENTS do
+	for xIndex = 0, GRID_SEGMENTS do
+		vertexColorIds[zIndex][xIndex] = editableMesh:GetVertexColors(vertexIds[zIndex][xIndex])
+	end
+end
+
 local meshPartSuccess, meshPartOrError = pcall(function()
 	return AssetService:CreateMeshPartAsync(Content.fromObject(editableMesh), {
 		CollisionFidelity = Enum.CollisionFidelity.Box,
@@ -98,9 +110,9 @@ oceanSurface.CanTouch = false
 oceanSurface.CanQuery = false
 oceanSurface.CastShadow = false
 oceanSurface.Material = Enum.Material.SmoothPlastic
-oceanSurface.Color = Color3.fromRGB(24, 125, 175)
-oceanSurface.Transparency = 0.22
-oceanSurface.Reflectance = 0.22
+oceanSurface.Color = Color3.fromRGB(255, 255, 255)
+oceanSurface.Transparency = 0.12
+oceanSurface.Reflectance = 0.32
 oceanSurface.CFrame = CFrame.new(0, SURFACE_HEIGHT, 0)
 oceanSurface.Parent = Workspace
 
@@ -155,10 +167,77 @@ local function getWavePosition(basePosition, timeNow, centerX, centerZ)
 	return Vector3.new(displacedX - centerX, displacedY, displacedZ - centerZ)
 end
 
+-- 서버에서 생성하는 7개 섬의 위치/반경과 같은 기준으로 얕은 물을 계산합니다.
+local islandShallows = {
+	{position = Vector2.new(0, 0), radius = 58},
+	{position = Vector2.new(760, -220), radius = 34},
+	{position = Vector2.new(-790, 260), radius = 30},
+	{position = Vector2.new(180, 850), radius = 27},
+	{position = Vector2.new(-790, -740), radius = 36},
+	{position = Vector2.new(820, 690), radius = 25},
+	{position = Vector2.new(-160, -900), radius = 23},
+}
+
+local shallowColor = Color3.fromRGB(80, 205, 185)
+local deepColor = Color3.fromRGB(12, 48, 82)
+
+local function getShallowFactor(worldX, worldZ)
+	local nearest = math.huge
+	for _, island in ipairs(islandShallows) do
+		local dx = worldX - island.position.X
+		local dz = worldZ - island.position.Y
+		local distance = math.sqrt(dx * dx + dz * dz)
+		nearest = math.min(nearest, distance - island.radius)
+	end
+	return math.clamp(1 - math.max(nearest, 0) / 150, 0, 1)
+end
+
+-- 파도마루에 나타나는 작은 포말 조각들(클라이언트 전용).
+local foamFolder = Instance.new("Folder")
+foamFolder.Name = "LocalOceanFoam"
+foamFolder.Parent = Workspace
+local foamPieces = {}
+for index = 1, 28 do
+	local foam = Instance.new("Part")
+	foam.Name = "WaveFoam"
+	foam.Shape = Enum.PartType.Cylinder
+	foam.Size = Vector3.new(0.10, 1.4, 0.45)
+	foam.Material = Enum.Material.SmoothPlastic
+	foam.Color = Color3.fromRGB(238, 250, 247)
+	foam.Transparency = 1
+	foam.Anchored = true
+	foam.CanCollide = false
+	foam.CanTouch = false
+	foam.CanQuery = false
+	foam.CastShadow = false
+	foam.Parent = foamFolder
+	foamPieces[index] = foam
+end
+
+local function getFoamSample(sampleIndex, timeNow, centerX, centerZ)
+	local angle = sampleIndex * 2.399963
+	local radius = 35 + (sampleIndex % 7) * 19
+	local base = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+	local point = getWavePosition(base, timeNow, centerX, centerZ)
+	local worldX = centerX + point.X
+	local worldZ = centerZ + point.Z
+	local crest = 0
+	for _, wave in ipairs(waves) do
+		local k = (2 * math.pi) / wave.wavelength
+		local theta = k * (wave.direction.X * worldX + wave.direction.Y * worldZ) - timeNow * wave.speed + wave.phase
+		crest = math.max(crest, math.abs(math.cos(theta)) * wave.amplitude / 4.8)
+	end
+	return point, crest
+end
+
 local elapsed = 0
+local colorElapsed = 0
+local foamElapsed = 0
 local connection
 connection = RunService.RenderStepped:Connect(function(deltaTime)
 	elapsed += deltaTime
+	colorElapsed += deltaTime
+	foamElapsed += deltaTime
 	if elapsed < UPDATE_INTERVAL then
 		return
 	end
@@ -178,11 +257,36 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 	for zIndex = 0, GRID_SEGMENTS do
 		for xIndex = 0, GRID_SEGMENTS do
 			local basePosition = basePositions[zIndex][xIndex]
-			editableMesh:SetPosition(
-				vertexIds[zIndex][xIndex],
-				getWavePosition(basePosition, timeNow, centerX, centerZ)
-			)
+			local displaced = getWavePosition(basePosition, timeNow, centerX, centerZ)
+			editableMesh:SetPosition(vertexIds[zIndex][xIndex], displaced)
+			if colorElapsed >= COLOR_UPDATE_INTERVAL then
+				local worldX = centerX + displaced.X
+				local worldZ = centerZ + displaced.Z
+				local shallow = getShallowFactor(worldX, worldZ)
+				local color = deepColor:Lerp(shallowColor, shallow)
+				local alpha = 0.88 - shallow * 0.34
+				for _, colorId in ipairs(vertexColorIds[zIndex][xIndex]) do
+					editableMesh:SetColor(colorId, color)
+					editableMesh:SetColorAlpha(colorId, alpha)
+				end
+			end
 		end
+	end
+
+	if colorElapsed >= COLOR_UPDATE_INTERVAL then
+		colorElapsed = 0
+	end
+
+	if foamElapsed >= FOAM_UPDATE_INTERVAL then
+		for index, foam in ipairs(foamPieces) do
+			local point, crest = getFoamSample(index, timeNow, centerX, centerZ)
+			local visible = crest > 0.78
+			foam.Transparency = visible and math.clamp(0.78 - crest * 0.28, 0.28, 0.68) or 1
+			foam.Size = Vector3.new(0.08, 0.8 + crest * 1.2, 0.28 + crest * 0.45)
+			foam.CFrame = CFrame.new(centerX + point.X, SURFACE_HEIGHT + point.Y + 0.12, centerZ + point.Z)
+				* CFrame.Angles(0, timeNow * 0.18 + index, math.rad(90))
+		end
+		foamElapsed = 0
 	end
 
 	elapsed = 0
@@ -194,6 +298,9 @@ script.Destroying:Connect(function()
 	end
 	if oceanSurface then
 		oceanSurface:Destroy()
+	end
+	if foamFolder then
+		foamFolder:Destroy()
 	end
 	if editableMesh then
 		editableMesh:Destroy()

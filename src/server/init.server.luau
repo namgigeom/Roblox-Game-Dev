@@ -12,10 +12,8 @@ local OCEAN_DEPTH = 8
 -- 기본 Baseplate 숨기기
 local baseplate = Workspace:FindFirstChild("Baseplate")
 if baseplate then
-	baseplate.Transparency = 1
-	baseplate.CanCollide = false
-	baseplate.CanTouch = false
-	baseplate.CanQuery = false
+	-- Rojo 기본 템플릿이 만든 큰 격자 Baseplate를 완전히 제거합니다.
+	baseplate:Destroy()
 end
 
 -- 이전 실행에서 만든 섬/부두 모델 제거

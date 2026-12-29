@@ -471,7 +471,7 @@ local function addShopSign(shopName, position, parent)
 	)
 	local surface = Instance.new("SurfaceGui")
 	surface.Name = "ShopSignGui"
-	surface.Face = Enum.NormalId.Front
+	surface.Face = Enum.NormalId.Back
 	surface.CanvasSize = Vector2.new(600, 150)
 	surface.Parent = sign
 	local label = Instance.new("TextLabel")

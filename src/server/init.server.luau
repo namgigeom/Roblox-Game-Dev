@@ -44,6 +44,18 @@ Terrain:FillBlock(
 	Enum.Material.Water
 )
 
+-- 주요 섬들이 있는 중앙 항해 구역 아래에 모래 해저를 만듭니다.
+-- 바다 물리 영역의 바닥(Y=-8)에 해저 윗면을 맞춰 물과 모래 사이 틈을 방지합니다.
+-- 2,048 스터드 구역은 메인섬과 주변 6개 섬을 모두 포함하며, 섬 지형은 이후 생성 과정에서 덮어씁니다.
+local SEABED_SIZE = 2048
+local SEABED_TOP_Y = -8
+local SEABED_DEPTH = 20
+Terrain:FillBlock(
+	CFrame.new(0, SEABED_TOP_Y - SEABED_DEPTH * 0.5, 0),
+	Vector3.new(SEABED_SIZE, SEABED_DEPTH, SEABED_SIZE),
+	Enum.Material.Sand
+)
+
 local mapFolder = Instance.new("Folder")
 mapFolder.Name = "GeneratedArchipelago"
 mapFolder.Parent = Workspace

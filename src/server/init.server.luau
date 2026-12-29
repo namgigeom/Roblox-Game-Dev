@@ -65,20 +65,29 @@ local function fillIsland(island, islandIndex)
 	local radius = island.radius
 	local heightScale = island.height
 
-	-- 중앙 허브 섬은 기존 모양을 그대로 유지합니다.
+	-- 메인섬: 네모난 받침 없이 넓은 모래 해안과 완만한 잔디 언덕을 Terrain만으로 구성합니다.
 	if island.name == "MainIsland" then
-		Terrain:FillBall(center + Vector3.new(0, -60, 0), 110, Enum.Material.Sand)
-		Terrain:FillBall(center + Vector3.new(0, -radius * 0.45, 0), radius, Enum.Material.Sand)
-		Terrain:FillBall(center + Vector3.new(radius * 0.48, -radius * 0.48, radius * 0.12), radius * 0.58, Enum.Material.Sand)
-		Terrain:FillBall(center + Vector3.new(-radius * 0.42, -radius * 0.50, -radius * 0.18), radius * 0.52, Enum.Material.Sand)
+		-- 바닷속까지 이어지는 넓은 모래 기반. 중심부는 높고 바깥으로 갈수록 수면 아래로 완만하게 내려갑니다.
+		Terrain:FillBall(center + Vector3.new(0, -75, 0), 125, Enum.Material.Sand)
 
-		local grassRadius = radius * 0.78
-		local grassCenterY = -radius * 0.12 + radius * 0.06 * heightScale
-		Terrain:FillBall(center + Vector3.new(0, grassCenterY, 0), grassRadius, Enum.Material.Grass)
-		Terrain:FillBall(center + Vector3.new(radius * 0.30, grassCenterY + 2, radius * 0.18), grassRadius * 0.58, Enum.Material.Grass)
-		Terrain:FillBall(center + Vector3.new(-radius * 0.28, grassCenterY + 1, -radius * 0.22), grassRadius * 0.52, Enum.Material.Grass)
-		Terrain:FillBall(center + Vector3.new(-radius * 0.08, radius * 0.48 * heightScale, -radius * 0.12), radius * 0.30, Enum.Material.Rock)
-		Terrain:FillBall(center + Vector3.new(radius * 0.58, -radius * 0.02, -radius * 0.12), radius * 0.16, Enum.Material.Rock)
+		-- 해안선을 완전한 원형에서 벗어나게 하는 낮은 모래 돌출부.
+		for segment = 1, 16 do
+			local angle = (segment / 16) * math.pi * 2
+			local noise = math.noise(math.cos(angle) * 1.8 + 11, math.sin(angle) * 1.8 - 7, 0.35)
+			local distance = 66 + noise * 9
+			local lobeSize = 37 + noise * 5
+			local offset = Vector3.new(math.cos(angle) * distance, -70 + noise * 2, math.sin(angle) * distance)
+			Terrain:FillBall(center + offset, lobeSize, Enum.Material.Sand)
+		end
+
+		-- 중앙 잔디 언덕. 상점 구역 아래도 Terrain이 받치므로 별도 네모 바닥이 필요 없습니다.
+		Terrain:FillBall(center + Vector3.new(0, -30, 0), 95, Enum.Material.Grass)
+		Terrain:FillBall(center + Vector3.new(-31, -31, 20), 42, Enum.Material.Grass)
+		Terrain:FillBall(center + Vector3.new(34, -34, 18), 36, Enum.Material.Grass)
+
+		-- 중앙과 동쪽 가장자리에 자연스러운 암반 노출부.
+		Terrain:FillBall(center + Vector3.new(-8, 40, -13), 25, Enum.Material.Rock)
+		Terrain:FillBall(center + Vector3.new(58, 3, -12), 14, Enum.Material.Rock)
 		return
 	end
 
@@ -304,7 +313,7 @@ local woodColor = Color3.fromRGB(112, 78, 48)
 local darkWoodColor = Color3.fromRGB(76, 52, 34)
 local deckY = 20
 local dockWidth = 20
-local dockStartX = 72
+local dockStartX = 84
 local dockEndX = 230
 local plankLength = 12
 
@@ -322,7 +331,7 @@ for x = dockStartX, dockEndX, plankLength do
 end
 
 -- 부두 아래를 받치는 기둥
-for x = 78, 220, 24 do
+for x = 90, 210, 24 do
 	for _, z in ipairs({-7, 7}) do
 		local post = Instance.new("Part")
 		post.Name = "DockSupport"
@@ -368,23 +377,9 @@ local function makeHubPart(name, size, position, color, material, parent)
 	return part
 end
 
--- 해변과 마을 사이에 넓은 모래 광장을 깔아 기본 바닥의 격자/얼룩이 보이지 않게 합니다.
-makeHubPart(
-	"MainIslandSandPlaza",
-	Vector3.new(150, 2, 118),
-	Vector3.new(0, 48, -4),
-	Color3.fromRGB(218, 197, 151),
-	Enum.Material.Sand
-)
+-- 별도 네모 광장 Part는 제거했습니다. 마을은 연속된 Terrain 표면 위에 배치합니다.
 
--- 부두에서 마을로 이어지는 나무 산책로
-makeHubPart(
-	"DockToVillageWalkway",
-	Vector3.new(14, 1.2, 56),
-	Vector3.new(66, 50, -20),
-	Color3.fromRGB(126, 91, 57),
-	Enum.Material.WoodPlanks
-)
+-- 별도 직사각형 산책로 Part는 제거했습니다. 부두는 모래 해안에 직접 접속합니다.
 
 local function addShopSign(shopName, position, parent)
 	local sign = makeHubPart(
@@ -415,7 +410,7 @@ local function buildShop(shopName, centerX, centerZ, accentColor)
 	shop.Name = shopName:gsub("%s+", "") .. "Shop"
 	shop.Parent = hubFolder
 
-	local floorY = 51.5
+	local floorY = 52.0
 	local halfX = 9
 	local halfZ = 6
 	makeHubPart("ShopFloor", Vector3.new(20, 1.2, 14), Vector3.new(centerX, floorY, centerZ), Color3.fromRGB(132, 94, 59), Enum.Material.WoodPlanks, shop)
@@ -443,8 +438,8 @@ buildShop("BOAT RENTAL", 29, -37, Color3.fromRGB(76, 112, 153))
 
 -- 광장 주변 휴식용 벤치
 for _, x in ipairs({-54, 54}) do
-	makeHubPart("VillageBenchSeat", Vector3.new(12, 1, 3), Vector3.new(x, 51, 20), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
-	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, 53, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+	makeHubPart("VillageBenchSeat", Vector3.new(12, 1, 3), Vector3.new(x, 46, 20), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, 48, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
 end
 
 -- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.

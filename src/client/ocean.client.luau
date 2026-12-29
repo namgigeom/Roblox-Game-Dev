@@ -214,6 +214,50 @@ for index = 1, 28 do
 	foamPieces[index] = foam
 end
 
+-- 얕은 연안 바닥에 비치는 카우스틱스(Caustics, 물속 빛무늬) 근사 패치.
+-- Roblox Terrain에 임의의 실시간 광선 굴절 텍스처를 투영할 수 없어,
+-- 반투명한 얇은 빛 조각을 수면 아래 얕은 수심에 배치하고 천천히 흔들어 표현합니다.
+local causticFolder = Instance.new("Folder")
+causticFolder.Name = "LocalShallowCaustics"
+causticFolder.Parent = Workspace
+local causticPatches = {}
+for islandIndex, island in ipairs(islandShallows) do
+	for patchIndex = 1, 5 do
+		local patch = Instance.new("Part")
+		patch.Name = "CausticLightPatch"
+		patch.Anchored = true
+		patch.CanCollide = false
+		patch.CanTouch = false
+		patch.CanQuery = false
+		patch.CastShadow = false
+		patch.Material = Enum.Material.Neon
+		patch.Color = Color3.fromRGB(105, 245, 218)
+		patch.Transparency = 0.78
+		patch.Size = Vector3.new(0.12, 2.0 + (patchIndex % 3), 0.45 + (patchIndex % 2) * 0.4)
+		patch.Parent = causticFolder
+		table.insert(causticPatches, {
+			part = patch,
+			island = island,
+			angle = (patchIndex / 5) * math.pi * 2 + islandIndex * 0.7,
+			radius = island.radius + 8 + patchIndex * 7,
+			phase = islandIndex * 1.7 + patchIndex * 0.9,
+		})
+	end
+end
+
+local function updateCaustics(timeNow)
+	for _, item in ipairs(causticPatches) do
+		local drift = math.sin(timeNow * 0.45 + item.phase) * 2.5
+		local angle = item.angle + math.sin(timeNow * 0.22 + item.phase) * 0.18
+		local x = item.island.position.X + math.cos(angle) * (item.radius + drift)
+		local z = item.island.position.Y + math.sin(angle) * (item.radius + drift)
+		local pulse = (math.sin(timeNow * 1.3 + item.phase) + 1) * 0.5
+		item.part.Transparency = 0.84 - pulse * 0.12
+		item.part.CFrame = CFrame.new(x, -2.35 + math.sin(timeNow + item.phase) * 0.08, z)
+			* CFrame.Angles(0, angle + timeNow * 0.12, math.rad(90))
+	end
+end
+
 local function getFoamSample(sampleIndex, timeNow, centerX, centerZ)
 	local angle = sampleIndex * 2.399963
 	local radius = 35 + (sampleIndex % 7) * 19
@@ -278,6 +322,7 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 	end
 
 	if foamElapsed >= FOAM_UPDATE_INTERVAL then
+		updateCaustics(timeNow)
 		for index, foam in ipairs(foamPieces) do
 			local point, crest = getFoamSample(index, timeNow, centerX, centerZ)
 			local visible = crest > 0.78
@@ -301,6 +346,9 @@ script.Destroying:Connect(function()
 	end
 	if foamFolder then
 		foamFolder:Destroy()
+	end
+	if causticFolder then
+		causticFolder:Destroy()
 	end
 	if editableMesh then
 		editableMesh:Destroy()

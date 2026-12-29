@@ -5,8 +5,9 @@
 local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
-local OCEAN_SIZE = 2048
+local OCEAN_SIZE = 2048 -- 플레이어를 따라 이동하는 시각 파도 타일 크기
 local GRID_SEGMENTS = 40 -- 40 x 40 칸, 정점 1,681개
 local SURFACE_HEIGHT = 0.25
 local UPDATE_INTERVAL = 1 / 30
@@ -127,9 +128,9 @@ local waves = {
 	{direction = Vector2.new(0.82, -0.48).Unit, amplitude = 0.65, wavelength = 58, speed = 1.32, steepness = 0.16, phase = 5.2},
 }
 
-local function getWavePosition(basePosition, timeNow)
-	local x = basePosition.X
-	local z = basePosition.Z
+local function getWavePosition(basePosition, timeNow, centerX, centerZ)
+	local x = basePosition.X + centerX
+	local z = basePosition.Z + centerZ
 
 	-- 부드러운 공간 변화값: 넓은 곳마다 파도의 세기가 달라집니다.
 	local regionA = math.sin(x * 0.0021 + math.sin(z * 0.0013) * 1.7)
@@ -151,7 +152,7 @@ local function getWavePosition(basePosition, timeNow)
 		displacedY += waveAmplitude * math.sin(theta)
 	end
 
-	return Vector3.new(displacedX, displacedY, displacedZ)
+	return Vector3.new(displacedX - centerX, displacedY, displacedZ - centerZ)
 end
 
 local elapsed = 0
@@ -163,13 +164,23 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 	end
 
 	local timeNow = os.clock()
+	local centerX = 0
+	local centerZ = 0
+	local player = Players.LocalPlayer
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		centerX = math.floor(root.Position.X / 256 + 0.5) * 256
+		centerZ = math.floor(root.Position.Z / 256 + 0.5) * 256
+	end
+	oceanSurface.CFrame = CFrame.new(centerX, SURFACE_HEIGHT, centerZ)
 
 	for zIndex = 0, GRID_SEGMENTS do
 		for xIndex = 0, GRID_SEGMENTS do
 			local basePosition = basePositions[zIndex][xIndex]
 			editableMesh:SetPosition(
 				vertexIds[zIndex][xIndex],
-				getWavePosition(basePosition, timeNow)
+				getWavePosition(basePosition, timeNow, centerX, centerZ)
 			)
 		end
 	end

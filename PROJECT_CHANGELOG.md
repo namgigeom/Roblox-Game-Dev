@@ -144,3 +144,29 @@
   - 클라이언트: `41406325fb6b0ce84ecce435d5fb79dc72cdef7b`
 - 검증 상태: GitHub 반영 완료. Roblox Studio의 Play 테스트에서 하늘/섬 반사, 파도 색상과 투명도, 메시와 Terrain 물의 겹침을 확인해야 함.
 - 기술적 한계: Roblox는 개발자가 커스텀 셰이더로 실제 평면 반사(Planar Reflection)를 직접 구현할 수 있는 일반적인 렌더 타깃 API를 제공하지 않음. 이번 변경은 Terrain 물의 엔진 내장 반사와 표면 재질 반사를 활용한 근사 효과이며, 카메라 각도/화면 밖 오브젝트/그래픽 품질에 따라 반사가 제한될 수 있음. ViewportFrame로 장면 전체를 매 프레임 복제하는 방식은 Terrain 미지원 및 성능 부담 때문에 사용하지 않음.
+
+
+### 10. 6개 시간대 Skybox 자동 전환 시스템 추가
+- 작업일: 2026-12-30
+- 목표: Creator Store에서 사용자가 Studio의 `Lighting`에 삽입한 무료 Skybox들을 게임 시간에 따라 자동 전환.
+- 수정 파일:
+  - 신규 `src/server/day-night-cycle.server.luau`
+  - `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - `Lighting` 아래의 Sky 객체를 찾아 시간대별 템플릿으로 분류.
+  - 이름이 확인되는 에셋은 Early Sunrise, Candy Morning, Bright Blue Sky, Sunset으로 연결.
+  - 기본 이름 `Sky`로 들어온 추가 Sky 중 기본 Studio 하늘로 판별되지 않는 두 개를 황혼/밤 템플릿으로 사용.
+  - 템플릿은 `ServerStorage/SkyboxTemplates`에 보관하고, 현재 시간대 Sky만 Lighting에 복제해 적용.
+  - 새벽 05시, 아침 07시, 낮 10시, 노을 16시, 황혼 19시, 밤 21시의 6구간 구성.
+  - 실제 24분에 게임 내 하루가 흐르도록 설정(게임 내 1시간 = 실제 1분).
+  - 시간대에 맞춰 `Lighting.ClockTime`, 밝기, 주변광, 노출 및 기존 Atmosphere의 색감/안개/눈부심을 12초 동안 부드럽게 전환.
+- Git 커밋:
+  - 스크립트 생성: `c6fd22b515d400935a265c6f45e24a36f1ab3d24`
+  - 새벽 에셋 이름 매칭 수정: `909ed082c75718191e11af4d69d331070c8f85d3`
+  - 변경 이력: 이 커밋에서 갱신
+- 검증 상태: GitHub 반영 완료. Roblox Studio에서 아직 실행하지 않았으므로 Skybox 분류, 6개 하늘의 실제 모양, 시간대 전환, 조명 분위기는 미검증.
+- 주의 및 남은 작업:
+  - 화면에서 확인된 기본 Studio Sky의 Back 텍스처 ID `1014342`를 기준으로 기본 하늘을 제외하도록 했음. Creator Store 에셋의 내부 텍스처 ID가 예상과 다르면 분류가 달라질 수 있음.
+  - 이름이 `Sky`인 두 에셋은 황혼/밤 순서로 자동 배정했으므로, 실제 표시가 서로 바뀌면 이름 또는 매핑을 조정해야 함.
+  - Studio에서 Play 테스트 후 Output 창에 `시간대 Skybox를 모두 찾지 못했습니다` 경고가 뜨는지 확인 필요.
+  - 이 시스템은 기존 `Lighting`의 Sky들을 ServerStorage로 이동하므로, 반드시 사용자가 삽입한 6개 에셋이 모두 존재하는 상태에서 테스트할 것.

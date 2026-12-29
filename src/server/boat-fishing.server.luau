@@ -90,6 +90,11 @@ local function buildBoat(player)
 	weldTo(hull, promptPart)
 
 	model.Parent = Workspace
+	-- 임시 부력: 실제 파도 부력 전 단계로 선체가 중력 때문에 가라앉지 않게 지지합니다.
+	local buoyancy = Instance.new("BodyForce")
+	buoyancy.Name = "PrototypeBuoyancy"
+	buoyancy.Force = Vector3.new(0, hull.AssemblyMass * Workspace.Gravity, 0)
+	buoyancy.Parent = hull
 	boats[player] = model
 	pcall(function() hull:SetNetworkOwner(player) end)
 

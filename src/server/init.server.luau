@@ -273,7 +273,7 @@ for _, x in ipairs({-54, 54}) do
 	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, 53, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
 end
 
-\n-- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.
+-- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.
 -- 부두 스폰 하나만 남겨야 Roblox가 다른 스폰 지점을 선택하지 않습니다.
 for _, descendant in ipairs(Workspace:GetDescendants()) do
 	if descendant:IsA("SpawnLocation") then

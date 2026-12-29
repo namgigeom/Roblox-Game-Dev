@@ -1,5 +1,5 @@
--- 기본 바다와 물결 생성
--- 서버에서 한 번 실행되어 모든 플레이어에게 같은 바다를 보여줍니다.
+-- 기본 바다와 물리용 Terrain 물 생성
+-- 화면에 보이는 커스텀 파도는 StarterPlayerScripts의 클라이언트 스크립트가 담당합니다.
 
 local Workspace = game:GetService("Workspace")
 local Terrain = Workspace.Terrain
@@ -13,25 +13,24 @@ if baseplate then
 	baseplate.CanQuery = false
 end
 
--- 이전에 만들었던 파란색 Part 바다를 제거합니다.
+-- 이전 버전의 평평한 Part 바다를 제거합니다.
 local oldOcean = Workspace:FindFirstChild("Ocean")
 if oldOcean then
 	oldOcean:Destroy()
 end
 
--- 실제 물결이 움직이는 Terrain 물의 모양과 움직임을 설정합니다.
+-- Terrain 물은 물리/수영 판정용으로 유지합니다.
+-- 커스텀 파도 표면과 겹쳐 보이는 기본 물결은 약하게 설정합니다.
 Terrain.WaterColor = Color3.fromRGB(18, 92, 135)
-Terrain.WaterTransparency = 0.22
-Terrain.WaterReflectance = 0.12
-Terrain.WaterWaveSize = 0.28
-Terrain.WaterWaveSpeed = 16
+Terrain.WaterTransparency = 0.28
+Terrain.WaterReflectance = 0.08
+Terrain.WaterWaveSize = 0.08
+Terrain.WaterWaveSpeed = 8
 
--- 바다의 부피를 채웁니다.
--- 중심은 y=-4, 높이는 8이므로 물 표면은 대략 y=0에 위치합니다.
 Terrain:FillBlock(
 	CFrame.new(0, -4, 0),
 	Vector3.new(2048, 8, 2048),
 	Enum.Material.Water
 )
 
-print("실제 물결이 움직이는 바다가 생성되었습니다.")
+print("물리용 Terrain 바다가 준비되었습니다.")

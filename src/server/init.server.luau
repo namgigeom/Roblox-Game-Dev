@@ -124,7 +124,7 @@ dockFolder.Parent = mapFolder
 
 local woodColor = Color3.fromRGB(112, 78, 48)
 local darkWoodColor = Color3.fromRGB(76, 52, 34)
-local deckY = 10
+local deckY = 20
 local dockWidth = 18
 local dockStartX = 42
 local dockEndX = 190
@@ -148,8 +148,8 @@ for x = 48, 180, 24 do
 	for _, z in ipairs({-7, 7}) do
 		local post = Instance.new("Part")
 		post.Name = "DockSupport"
-		post.Size = Vector3.new(2.2, 13, 2.2)
-		post.Position = Vector3.new(x, 3.5, z)
+		post.Size = Vector3.new(2.2, 22, 2.2)
+		post.Position = Vector3.new(x, 9, z)
 		post.Anchored = true
 		post.Material = Enum.Material.Wood
 		post.Color = darkWoodColor
@@ -169,16 +169,19 @@ for _, z in ipairs({-7, 7}) do
 	mooringPost.Parent = dockFolder
 end
 
--- 플레이어가 메인 섬 부두에서 시작하도록 리스폰 지점 배치
-local oldSpawn = Workspace:FindFirstChild("IslandDockSpawn")
-if oldSpawn then
-	oldSpawn:Destroy()
+-- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.
+-- 부두 스폰 하나만 남겨야 Roblox가 다른 스폰 지점을 선택하지 않습니다.
+for _, descendant in ipairs(Workspace:GetDescendants()) do
+	if descendant:IsA("SpawnLocation") then
+		descendant:Destroy()
+	end
 end
 
+-- 섬 해안에서 충분히 떨어진 부두 바깥쪽에 리스폰 지점 배치
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "IslandDockSpawn"
 spawn.Size = Vector3.new(8, 1, 8)
-spawn.Position = Vector3.new(68, deckY + 1.1, 0)
+spawn.Position = Vector3.new(110, deckY + 1.1, 0)
 spawn.Anchored = true
 spawn.Neutral = true
 spawn.Duration = 0

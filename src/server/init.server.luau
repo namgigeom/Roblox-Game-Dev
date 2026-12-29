@@ -34,7 +34,7 @@ Terrain:FillBlock(
 
 Terrain.WaterColor = Color3.fromRGB(18, 92, 135)
 Terrain.WaterTransparency = 0.28
-Terrain.WaterReflectance = 0.08
+Terrain.WaterReflectance = 1
 Terrain.WaterWaveSize = 0.08
 Terrain.WaterWaveSpeed = 8
 

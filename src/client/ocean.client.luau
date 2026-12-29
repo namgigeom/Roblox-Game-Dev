@@ -99,8 +99,8 @@ oceanSurface.CanQuery = false
 oceanSurface.CastShadow = false
 oceanSurface.Material = Enum.Material.SmoothPlastic
 oceanSurface.Color = Color3.fromRGB(24, 125, 175)
-oceanSurface.Transparency = 0.08
-oceanSurface.Reflectance = 0.08
+oceanSurface.Transparency = 0.22
+oceanSurface.Reflectance = 0.22
 oceanSurface.CFrame = CFrame.new(0, SURFACE_HEIGHT, 0)
 oceanSurface.Parent = Workspace
 

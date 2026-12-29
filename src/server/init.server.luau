@@ -84,7 +84,7 @@ local function fillIsland(island)
 
 	-- 중앙 뒤쪽에 낮은 바위 언덕을 만들어 섬마다 입체감을 줍니다.
 	Terrain:FillBall(
-		center + Vector3.new(-radius * 0.08, radius * 0.18 * heightScale, -radius * 0.12),
+		center + Vector3.new(-radius * 0.08, radius * 0.48 * heightScale, -radius * 0.12),
 		radius * 0.30,
 		Enum.Material.Rock
 	)

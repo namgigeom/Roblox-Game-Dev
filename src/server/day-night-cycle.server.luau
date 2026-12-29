@@ -39,7 +39,7 @@ local genericSkies = {}
 
 for _, sky in ipairs(found) do
 	local name = normalizedName(sky.Name)
-	if string.find(name, "early sunrise", 1, true) or string.find(name, "early sunrise", 1, true) then
+	if string.find(name, "earlysunrise", 1, true) then
 		skyByKey.dawn = sky
 	elseif string.find(name, "candymorning", 1, true) then
 		skyByKey.morning = sky

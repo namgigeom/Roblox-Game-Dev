@@ -141,6 +141,160 @@ for islandIndex, island in ipairs(islands) do
 	print("섬 생성:", island.name)
 end
 
+-- 주변 6개 섬에 열대 식생과 바위 장식을 배치합니다. 중앙 상점섬은 건드리지 않습니다.
+local decorationFolder = Instance.new("Folder")
+decorationFolder.Name = "OuterIslandDecorations"
+decorationFolder.Parent = mapFolder
+
+local groundRayParams = RaycastParams.new()
+groundRayParams.FilterType = Enum.RaycastFilterType.Exclude
+groundRayParams.FilterDescendantsInstances = {mapFolder}
+groundRayParams.IgnoreWater = true
+
+local function makeDecorPart(parent, name, size, cframe, color, material, shape)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = cframe
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Material = material
+	part.Color = color
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		part.Shape = shape
+	end
+	part.Parent = parent
+	return part
+end
+
+local function findIslandGround(x, z)
+	local result = Workspace:Raycast(Vector3.new(x, 120, z), Vector3.new(0, -180, 0), groundRayParams)
+	if result and (result.Material == Enum.Material.Grass or result.Material == Enum.Material.Rock) then
+		return result.Position, result.Material
+	end
+	return nil, nil
+end
+
+local function buildPalm(parent, groundPosition, rng, scale)
+	local tree = Instance.new("Model")
+	tree.Name = "TropicalPalm"
+	tree.Parent = parent
+
+	local trunkHeight = rng:NextNumber(13, 19) * scale
+	local trunkColor = Color3.fromRGB(117 + rng:NextInteger(-8, 8), 82 + rng:NextInteger(-7, 7), 51 + rng:NextInteger(-5, 5))
+	local trunk = makeDecorPart(
+		tree, "PalmTrunk",
+		Vector3.new(2.1 * scale, trunkHeight, 2.1 * scale),
+		CFrame.new(groundPosition + Vector3.new(0, trunkHeight * 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		trunkColor, Enum.Material.Wood, Enum.PartType.Cylinder
+	)
+	trunk.CanCollide = true
+
+	local crown = groundPosition + Vector3.new(0, trunkHeight, 0)
+	for frond = 1, 7 do
+		local angle = (frond / 7) * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
+		local reach = rng:NextNumber(5.5, 8.0) * scale
+		local leafCenter = crown + Vector3.new(math.cos(angle) * reach * 0.43, -reach * 0.20, math.sin(angle) * reach * 0.43)
+		local leaf = makeDecorPart(
+			tree, "PalmFrond",
+			Vector3.new(2.0 * scale, 0.75 * scale, reach),
+			CFrame.new(leafCenter) * CFrame.Angles(math.rad(18), -angle, math.rad(rng:NextNumber(-12, 12))),
+			Color3.fromRGB(rng:NextInteger(42, 66), rng:NextInteger(119, 151), rng:NextInteger(54, 76)),
+			Enum.Material.Grass, Enum.PartType.Ball
+		)
+		leaf.Shape = Enum.PartType.Ball
+	end
+
+	for coconut = 1, 3 do
+		local angle = coconut * 2.1
+		makeDecorPart(
+			tree, "Coconut",
+			Vector3.new(1.0, 1.0, 1.0) * scale,
+			CFrame.new(crown + Vector3.new(math.cos(angle) * 0.9 * scale, -0.7 * scale, math.sin(angle) * 0.9 * scale)),
+			Color3.fromRGB(102, 72, 42), Enum.Material.Wood, Enum.PartType.Ball
+		)
+	end
+end
+
+local function buildBush(parent, groundPosition, rng, scale)
+	local bush = Instance.new("Model")
+	bush.Name = "CoastalShrub"
+	bush.Parent = parent
+	local green = Color3.fromRGB(rng:NextInteger(48, 73), rng:NextInteger(105, 132), rng:NextInteger(48, 67))
+	for cluster = 1, 5 do
+		local offset = Vector3.new(rng:NextNumber(-2.2, 2.2), rng:NextNumber(1.0, 2.4) * scale, rng:NextNumber(-2.2, 2.2)) * scale
+		makeDecorPart(
+			bush, "LeafCluster",
+			Vector3.new(rng:NextNumber(2.5, 4.0), rng:NextNumber(2.0, 3.0), rng:NextNumber(2.5, 4.0)) * scale,
+			CFrame.new(groundPosition + offset),
+			green, Enum.Material.Grass, Enum.PartType.Ball
+		)
+	end
+end
+
+local function buildBoulder(parent, groundPosition, rng, scale)
+	local size = rng:NextNumber(3.0, 5.5) * scale
+	local rock = makeDecorPart(
+		parent, "CoastalBoulder",
+		Vector3.new(size * rng:NextNumber(0.8, 1.4), size * rng:NextNumber(0.7, 1.2), size * rng:NextNumber(0.8, 1.5)),
+		CFrame.new(groundPosition + Vector3.new(0, size * 0.28, 0)) * CFrame.Angles(
+			math.rad(rng:NextNumber(-15, 15)), math.rad(rng:NextNumber(0, 180)), math.rad(rng:NextNumber(-15, 15))
+		),
+		Color3.fromRGB(rng:NextInteger(91, 119), rng:NextInteger(91, 112), rng:NextInteger(83, 101)),
+		Enum.Material.Rock, Enum.PartType.Ball
+	)
+	rock.CanCollide = true
+end
+
+for islandIndex, island in ipairs(islands) do
+	if island.name ~= "MainIsland" then
+		local islandDecor = Instance.new("Folder")
+		islandDecor.Name = island.name .. "_Nature"
+		islandDecor.Parent = decorationFolder
+		local rng = Random.new(islandIndex * 7919)
+		local radius = island.radius
+
+		-- 섬마다 3~5그루의 야자수, 관목, 해안 바위를 섞어 실루엣을 풍성하게 만듭니다.
+		local palmCount = rng:NextInteger(3, 5)
+		local placedPalms = 0
+		local attempts = 0
+		while placedPalms < palmCount and attempts < palmCount * 8 do
+			attempts += 1
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local distance = math.sqrt(rng:NextNumber()) * radius * 0.43
+			local x = island.x + math.cos(angle) * distance
+			local z = island.z + math.sin(angle) * distance
+			local groundPosition = findIslandGround(x, z)
+			if groundPosition then
+				buildPalm(islandDecor, groundPosition, rng, rng:NextNumber(0.78, 1.08))
+				placedPalms += 1
+			end
+		end
+
+		for shrub = 1, 5 do
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local distance = rng:NextNumber(0.18, 0.62) * radius
+			local groundPosition = findIslandGround(island.x + math.cos(angle) * distance, island.z + math.sin(angle) * distance)
+			if groundPosition then
+				buildBush(islandDecor, groundPosition, rng, rng:NextNumber(0.75, 1.15))
+			end
+		end
+
+		for rockIndex = 1, 5 do
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local distance = rng:NextNumber(0.30, 0.82) * radius
+			local groundPosition = findIslandGround(island.x + math.cos(angle) * distance, island.z + math.sin(angle) * distance)
+			if groundPosition then
+				buildBoulder(islandDecor, groundPosition, rng, rng:NextNumber(0.75, 1.25))
+			end
+		end
+	end
+end
+
 -- 메인 섬 동쪽 해안에서 바다 쪽(+X 방향)으로 이어지는 나무 부두
 local dockFolder = Instance.new("Model")
 dockFolder.Name = "MainIslandDock"

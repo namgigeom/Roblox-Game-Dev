@@ -51,7 +51,7 @@ mapFolder.Parent = Workspace
 -- 섬 사이의 바다를 넓게 확보했습니다.
 -- 중앙 섬에서 다른 섬까지는 대략 650~1,200 스터드 거리입니다.
 local islands = {
-	{name = "MainIsland", x = 0, z = 0, radius = 58, height = 1.0},
+	{name = "MainIsland", x = 0, z = 0, radius = 85, height = 1.05},
 	{name = "Island_East", x = 760, z = -220, radius = 34, height = 0.82},
 	{name = "Island_West", x = -790, z = 260, radius = 30, height = 0.78},
 	{name = "Island_North", x = 180, z = 850, radius = 27, height = 0.72},
@@ -63,6 +63,10 @@ local islands = {
 local function fillIsland(island)
 	local center = Vector3.new(island.x, 0, island.z)
 	local radius = island.radius
+	-- 메인 허브 섬에는 넓은 모래 해안 선반을 추가해 바다와 잔디 사이의 회색 바닥 노출을 줄입니다.
+	if island.name == "MainIsland" then
+		Terrain:FillBall(center + Vector3.new(0, -60, 0), 110, Enum.Material.Sand)
+	end
 	local heightScale = island.height
 
 	Terrain:FillBall(
@@ -125,9 +129,9 @@ dockFolder.Parent = mapFolder
 local woodColor = Color3.fromRGB(112, 78, 48)
 local darkWoodColor = Color3.fromRGB(76, 52, 34)
 local deckY = 20
-local dockWidth = 18
-local dockStartX = 42
-local dockEndX = 190
+local dockWidth = 20
+local dockStartX = 72
+local dockEndX = 230
 local plankLength = 12
 
 for x = dockStartX, dockEndX, plankLength do
@@ -144,7 +148,7 @@ for x = dockStartX, dockEndX, plankLength do
 end
 
 -- 부두 아래를 받치는 기둥
-for x = 48, 180, 24 do
+for x = 78, 220, 24 do
 	for _, z in ipairs({-7, 7}) do
 		local post = Instance.new("Part")
 		post.Name = "DockSupport"
@@ -169,7 +173,107 @@ for _, z in ipairs({-7, 7}) do
 	mooringPost.Parent = dockFolder
 end
 
--- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.
+
+
+-- 메인 섬을 상점과 편의시설이 있는 출발 허브로 구성합니다.
+local hubFolder = Instance.new("Model")
+hubFolder.Name = "MainIslandVillage"
+hubFolder.Parent = mapFolder
+
+local function makeHubPart(name, size, position, color, material, parent)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Position = position
+	part.Anchored = true
+	part.Material = material or Enum.Material.Wood
+	part.Color = color
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent or hubFolder
+	return part
+end
+
+-- 해변과 마을 사이에 넓은 모래 광장을 깔아 기본 바닥의 격자/얼룩이 보이지 않게 합니다.
+makeHubPart(
+	"MainIslandSandPlaza",
+	Vector3.new(150, 2, 118),
+	Vector3.new(0, 48, -4),
+	Color3.fromRGB(218, 197, 151),
+	Enum.Material.Sand
+)
+
+-- 부두에서 마을로 이어지는 나무 산책로
+makeHubPart(
+	"DockToVillageWalkway",
+	Vector3.new(14, 1.2, 56),
+	Vector3.new(66, 50, -20),
+	Color3.fromRGB(126, 91, 57),
+	Enum.Material.WoodPlanks
+)
+
+local function addShopSign(shopName, position, parent)
+	local sign = makeHubPart(
+		"ShopSign",
+		Vector3.new(13, 3.2, 0.5),
+		position,
+		Color3.fromRGB(82, 55, 34),
+		Enum.Material.Wood,
+		parent
+	)
+	local surface = Instance.new("SurfaceGui")
+	surface.Name = "ShopSignGui"
+	surface.Face = Enum.NormalId.Front
+	surface.CanvasSize = Vector2.new(600, 150)
+	surface.Parent = sign
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = shopName
+	label.TextColor3 = Color3.fromRGB(255, 238, 190)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.Parent = surface
+end
+
+local function buildShop(shopName, centerX, centerZ, accentColor)
+	local shop = Instance.new("Model")
+	shop.Name = shopName:gsub("%s+", "") .. "Shop"
+	shop.Parent = hubFolder
+
+	local floorY = 51.5
+	local halfX = 9
+	local halfZ = 6
+	makeHubPart("ShopFloor", Vector3.new(20, 1.2, 14), Vector3.new(centerX, floorY, centerZ), Color3.fromRGB(132, 94, 59), Enum.Material.WoodPlanks, shop)
+
+	for _, xOffset in ipairs({-halfX, halfX}) do
+		for _, zOffset in ipairs({-halfZ, halfZ}) do
+			makeHubPart("WoodPost", Vector3.new(1.1, 11, 1.1), Vector3.new(centerX + xOffset, floorY + 5.5, centerZ + zOffset), Color3.fromRGB(91, 62, 39), Enum.Material.Wood, shop)
+		end
+	end
+
+	makeHubPart("Counter", Vector3.new(15, 3, 2), Vector3.new(centerX, floorY + 2, centerZ - 3.8), Color3.fromRGB(111, 76, 46), Enum.Material.Wood, shop)
+	makeHubPart("Roof", Vector3.new(23, 1.5, 17), Vector3.new(centerX, floorY + 12, centerZ), accentColor, Enum.Material.WoodPlanks, shop)
+	makeHubPart("RoofTrim", Vector3.new(23.5, 0.6, 1), Vector3.new(centerX, floorY + 11.1, centerZ + 8), Color3.fromRGB(245, 220, 166), Enum.Material.Wood, shop)
+	addShopSign(shopName, Vector3.new(centerX, floorY + 9, centerZ + 7.15), shop)
+
+	-- 상점 앞에 작은 상품 진열대
+	for index = -1, 1 do
+		makeHubPart("DisplayCrate", Vector3.new(2.2, 2.2, 2.2), Vector3.new(centerX + index * 4.2, floorY + 1.7, centerZ - 1), Color3.fromRGB(151, 111, 66), Enum.Material.Wood, shop)
+	end
+end
+
+buildShop("GENERAL STORE", -29, -37, Color3.fromRGB(166, 111, 65))
+buildShop("BAIT & TACKLE", 0, -37, Color3.fromRGB(64, 132, 126))
+buildShop("BOAT RENTAL", 29, -37, Color3.fromRGB(76, 112, 153))
+
+-- 광장 주변 휴식용 벤치
+for _, x in ipairs({-54, 54}) do
+	makeHubPart("VillageBenchSeat", Vector3.new(12, 1, 3), Vector3.new(x, 51, 20), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, 53, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+end
+
+\n-- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.
 -- 부두 스폰 하나만 남겨야 Roblox가 다른 스폰 지점을 선택하지 않습니다.
 for _, descendant in ipairs(Workspace:GetDescendants()) do
 	if descendant:IsA("SpawnLocation") then
@@ -181,7 +285,7 @@ end
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "IslandDockSpawn"
 spawn.Size = Vector3.new(8, 1, 8)
-spawn.Position = Vector3.new(110, deckY + 1.1, 0)
+spawn.Position = Vector3.new(145, deckY + 1.1, 0)
 spawn.Anchored = true
 spawn.Neutral = true
 spawn.Duration = 0

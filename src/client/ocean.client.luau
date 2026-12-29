@@ -169,7 +169,7 @@ end
 
 -- 서버에서 생성하는 7개 섬의 위치/반경과 같은 기준으로 얕은 물을 계산합니다.
 local islandShallows = {
-	{position = Vector2.new(0, 0), radius = 58},
+	{position = Vector2.new(0, 0), radius = 100},
 	{position = Vector2.new(760, -220), radius = 34},
 	{position = Vector2.new(-790, 260), radius = 30},
 	{position = Vector2.new(180, 850), radius = 27},

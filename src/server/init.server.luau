@@ -8,10 +8,6 @@ local OCEAN_SIZE = 16384 -- 섬 주변을 훨씬 넘어서는 넓은 바다 영�
 local CLEANUP_SIZE = 2048 -- 기존 생성 지형이 있던 중앙 구역만 정리
 local OCEAN_CENTER_Y = -4
 local OCEAN_DEPTH = 8
-local CENTRAL_DEEP_WATER_SIZE = 2048
-local CENTRAL_DEEP_WATER_DEPTH = 160
-local CENTRAL_SEAFLOOR_TOP_Y = -152
-local CENTRAL_SEAFLOOR_DEPTH = 24
 
 -- 기본 Baseplate 숨기기
 local baseplate = Workspace:FindFirstChild("Baseplate")
@@ -46,19 +42,12 @@ Terrain:FillBlock(
 	Enum.Material.Water
 )
 
--- 중앙 항해 구역은 수면부터 Y=-160까지 깊은 물로 채웁니다.
-Terrain:FillBlock(
-	CFrame.new(0, -CENTRAL_DEEP_WATER_DEPTH * 0.5, 0),
-	Vector3.new(CENTRAL_DEEP_WATER_SIZE, CENTRAL_DEEP_WATER_DEPTH, CENTRAL_DEEP_WATER_SIZE),
-	Enum.Material.Water
-)
-
 -- 주요 섬들이 있는 중앙 항해 구역 아래에 모래 해저를 만듭니다.
 -- 바다 물리 영역의 바닥(Y=-8)에 해저 윗면을 맞춰 물과 모래 사이 틈을 방지합니다.
 -- 2,048 스터드 구역은 메인섬과 주변 6개 섬을 모두 포함하며, 섬 지형은 이후 생성 과정에서 덮어씁니다.
-local SEABED_SIZE = CENTRAL_DEEP_WATER_SIZE
-local SEABED_TOP_Y = CENTRAL_SEAFLOOR_TOP_Y
-local SEABED_DEPTH = CENTRAL_SEAFLOOR_DEPTH
+local SEABED_SIZE = 2048
+local SEABED_TOP_Y = -8
+local SEABED_DEPTH = 20
 Terrain:FillBlock(
 	CFrame.new(0, SEABED_TOP_Y - SEABED_DEPTH * 0.5, 0),
 	Vector3.new(SEABED_SIZE, SEABED_DEPTH, SEABED_SIZE),
@@ -89,7 +78,7 @@ local function fillIsland(island, islandIndex)
 	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
 	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		local BASE_Y = -160 -- 중앙 해저 상단(-152)과 8스터드 겹쳐 섬이 바닥에 연속되도록 합니다.
+		local BASE_Y = -160 -- 섬의 지하 기반을 깊게 내려 수중에서 섬 아래로 파고들 수 없게 합니다.
 		local MAIN_RADIUS = 108
 		local STEP = 4
 

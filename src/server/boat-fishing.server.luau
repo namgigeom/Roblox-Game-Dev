@@ -220,7 +220,7 @@ local function giveRod(player)
 		Color3.fromRGB(177, 135, 87), Enum.Material.Wood)
 	for index = 1, 5 do
 		rodPart("GripWrap", Vector3.new(0.37, 0.055, 0.37), Vector3.new(0, -1.95 + index * 0.16, 0),
-			Color3.fromRGB(91, 57, 34), Enum.Material.Leather)
+			Color3.fromRGB(91, 57, 34), Enum.Material.Fabric)
 	end
 
 	rodPart("ReelMount", Vector3.new(0.12, 0.65, 0.12), Vector3.new(0.18, -0.55, 0),

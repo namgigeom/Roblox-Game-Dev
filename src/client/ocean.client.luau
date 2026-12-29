@@ -164,44 +164,22 @@ local function getWavePosition(basePosition, timeNow, centerX, centerZ)
 		displacedY += waveAmplitude * math.sin(theta)
 	end
 
-	local shoreFactor = getShoreWaveFactor(x, z)
-	local finalX = x + (displacedX - x) * shoreFactor
-	local finalZ = z + (displacedZ - z) * shoreFactor
-	local finalY = displacedY * shoreFactor
-	return Vector3.new(finalX - centerX, finalY, finalZ - centerZ)
+	return Vector3.new(displacedX - centerX, displacedY, displacedZ - centerZ)
 end
 
 -- 서버에서 생성하는 7개 섬의 위치/반경과 같은 기준으로 얕은 물을 계산합니다.
 local islandShallows = {
-	{position = Vector2.new(0, 0), radius = 124},
-	{position = Vector2.new(760, -220), radius = 25},
-	{position = Vector2.new(-790, 260), radius = 22},
-	{position = Vector2.new(180, 850), radius = 20},
-	{position = Vector2.new(-790, -740), radius = 27},
-	{position = Vector2.new(820, 690), radius = 18},
-	{position = Vector2.new(-160, -900), radius = 17},
+	{position = Vector2.new(0, 0), radius = 112},
+	{position = Vector2.new(760, -220), radius = 34},
+	{position = Vector2.new(-790, 260), radius = 30},
+	{position = Vector2.new(180, 850), radius = 27},
+	{position = Vector2.new(-790, -740), radius = 36},
+	{position = Vector2.new(820, 690), radius = 25},
+	{position = Vector2.new(-160, -900), radius = 23},
 }
 
 local shallowColor = Color3.fromRGB(80, 205, 185)
 local deepColor = Color3.fromRGB(12, 48, 82)
-
-local function smoothStep(edge0, edge1, value)
-	local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-
-local function getShoreWaveFactor(worldX, worldZ)
-	local nearestShoreDistance = math.huge
-	for _, island in ipairs(islandShallows) do
-		local dx = worldX - island.position.X
-		local dz = worldZ - island.position.Y
-		local distance = math.sqrt(dx * dx + dz * dz)
-		nearestShoreDistance = math.min(nearestShoreDistance, distance - island.radius)
-	end
-	-- 해안 근처에서는 파도를 0으로 낮추고 바깥쪽 75스터드 구간에서 점진적으로 키웁니다.
-	return smoothStep(3, 78, nearestShoreDistance)
-end
-
 
 local function getShallowFactor(worldX, worldZ)
 	local nearest = math.huge

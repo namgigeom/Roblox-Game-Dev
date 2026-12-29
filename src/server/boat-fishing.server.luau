@@ -48,7 +48,7 @@ local function buildBoat(player)
 	model.Name = player.Name .. "_RentalBoat"
 	model:SetAttribute("OwnerUserId", player.UserId)
 
-	local spawnCFrame = CFrame.new(194, 1.2, 18) * CFrame.Angles(0, math.rad(90), 0)
+	local spawnCFrame = CFrame.new(246, 1.5, 0) * CFrame.Angles(0, math.rad(90), 0)
 	local hull = makePart(model, "Hull", Vector3.new(14, 1.35, 6.8), spawnCFrame, Color3.fromRGB(104, 65, 39), Enum.Material.WoodPlanks)
 	hull.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.25, 0.05, 1, 1)
 	model.PrimaryPart = hull
@@ -180,29 +180,34 @@ local function giveRod(player)
 	tool.ToolTip = "바다를 향해 클릭해 낚싯줄을 던지세요."
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
+	tool.Grip = CFrame.new(0, -1.25, 0) * CFrame.Angles(math.rad(-8), 0, 0)
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
-	handle.Shape = Enum.PartType.Cylinder
-	handle.Size = Vector3.new(0.24, 4.8, 0.24)
-	handle.CFrame = CFrame.Angles(0, 0, math.rad(90))
-	handle.Color = Color3.fromRGB(125, 82, 45)
+	handle.Size = Vector3.new(0.18, 4.6, 0.18)
+	handle.Color = Color3.fromRGB(119, 78, 43)
 	handle.Material = Enum.Material.Wood
 	handle.CanCollide = false
 	handle.Massless = true
+	handle.TopSurface = Enum.SurfaceType.Smooth
+	handle.BottomSurface = Enum.SurfaceType.Smooth
 	handle.Parent = tool
 
-	local function rodDetail(name, size, cframe, color, material, shape)
+	local function rodPart(name, size, offset, color, material, shape, rotation)
 		local part = Instance.new("Part")
 		part.Name = name
 		part.Size = size
-		part.CFrame = cframe
 		part.Color = color
 		part.Material = material
+		part.Shape = shape or Enum.PartType.Block
+		part.CFrame = handle.CFrame * CFrame.new(offset) * (rotation or CFrame.new())
 		part.Anchored = false
 		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
 		part.Massless = true
-		if shape then part.Shape = shape end
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
 		part.Parent = tool
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = handle
@@ -211,32 +216,35 @@ local function giveRod(player)
 		return part
 	end
 
-	-- 손잡이 가죽 그립과 금속 릴(reel, 낚싯줄 감개).
-	rodDetail("CorkGrip", Vector3.new(0.48, 1.25, 0.48), CFrame.new(0, -1.55, 0),
-		Color3.fromRGB(176, 133, 83), Enum.Material.Wood, Enum.PartType.Cylinder)
-	rodDetail("ReelStem", Vector3.new(0.18, 0.85, 0.18), CFrame.new(0.22, -0.65, 0),
-		Color3.fromRGB(75, 76, 73), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodDetail("ReelSpool", Vector3.new(0.72, 0.42, 0.72), CFrame.new(0.38, -0.35, 0),
-		Color3.fromRGB(48, 57, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodDetail("ReelHub", Vector3.new(0.28, 0.18, 0.28), CFrame.new(0.78, -0.35, 0),
-		Color3.fromRGB(180, 145, 85), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodDetail("ReelHandleArm", Vector3.new(0.12, 0.65, 0.12), CFrame.new(0.82, -0.68, 0),
-		Color3.fromRGB(75, 76, 73), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodDetail("ReelKnob", Vector3.new(0.25, 0.35, 0.25), CFrame.new(0.82, -0.98, 0),
-		Color3.fromRGB(119, 77, 43), Enum.Material.Wood, Enum.PartType.Cylinder)
-
-	-- 끝으로 갈수록 가늘어지는 낚싯대 마디와 줄 가이드.
-	for index = 1, 4 do
-		local y = 0.15 + index * 0.72
-		local thickness = 0.19 - index * 0.027
-		rodDetail("RodSection", Vector3.new(thickness, 1.0, thickness), CFrame.new(0, y, 0),
-			index % 2 == 0 and Color3.fromRGB(145, 101, 57) or Color3.fromRGB(113, 77, 44),
-			Enum.Material.Wood, Enum.PartType.Cylinder)
-		rodDetail("LineGuide", Vector3.new(0.12, 0.12, 0.12), CFrame.new(0, y + 0.5, 0),
-			Color3.fromRGB(190, 174, 133), Enum.Material.Metal, Enum.PartType.Ball)
+	rodPart("CorkHandle", Vector3.new(0.34, 1.0, 0.34), Vector3.new(0, -1.55, 0),
+		Color3.fromRGB(177, 135, 87), Enum.Material.Wood)
+	for index = 1, 5 do
+		rodPart("GripWrap", Vector3.new(0.37, 0.055, 0.37), Vector3.new(0, -1.95 + index * 0.16, 0),
+			Color3.fromRGB(91, 57, 34), Enum.Material.Leather)
 	end
-	rodDetail("RodTip", Vector3.new(0.07, 0.85, 0.07), CFrame.new(0, 3.55, 0),
-		Color3.fromRGB(195, 159, 103), Enum.Material.Wood, Enum.PartType.Cylinder)
+
+	rodPart("ReelMount", Vector3.new(0.12, 0.65, 0.12), Vector3.new(0.18, -0.55, 0),
+		Color3.fromRGB(72, 75, 73), Enum.Material.Metal)
+	rodPart("ReelSpool", Vector3.new(0.72, 0.28, 0.72), Vector3.new(0.40, -0.62, 0),
+		Color3.fromRGB(49, 58, 61), Enum.Material.Metal, Enum.PartType.Cylinder)
+	rodPart("ReelSideCap", Vector3.new(0.34, 0.12, 0.34), Vector3.new(0.78, -0.62, 0),
+		Color3.fromRGB(190, 151, 88), Enum.Material.Metal, Enum.PartType.Cylinder)
+	rodPart("ReelCrank", Vector3.new(0.10, 0.48, 0.10), Vector3.new(0.83, -0.91, 0),
+		Color3.fromRGB(75, 76, 73), Enum.Material.Metal)
+	rodPart("ReelKnob", Vector3.new(0.20, 0.22, 0.20), Vector3.new(0.83, -1.17, 0),
+		Color3.fromRGB(123, 81, 46), Enum.Material.Wood, Enum.PartType.Ball)
+
+	for index = 1, 3 do
+		local y = 0.85 + index * 0.72
+		local thickness = 0.13 - index * 0.025
+		rodPart("TaperedRodSection", Vector3.new(thickness, 1.05, thickness), Vector3.new(0, y, 0),
+			index == 1 and Color3.fromRGB(139, 94, 51) or Color3.fromRGB(165, 119, 70),
+			Enum.Material.Wood, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+		rodPart("LineGuide", Vector3.new(0.12, 0.12, 0.12), Vector3.new(0.10, y + 0.50, 0),
+			Color3.fromRGB(198, 179, 139), Enum.Material.Metal, Enum.PartType.Ball)
+	end
+	rodPart("RodTip", Vector3.new(0.06, 0.70, 0.06), Vector3.new(0, 2.55, 0),
+		Color3.fromRGB(196, 160, 105), Enum.Material.Wood, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
 	tool.Parent = backpack
 end
 

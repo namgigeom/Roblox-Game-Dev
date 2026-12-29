@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 
 local OCEAN_SIZE = 2048 -- 플레이어를 따라 이동하는 시각 파도 타일 크기
-local GRID_SEGMENTS = 40 -- 40 x 40 칸, 정점 1,681개
+local GRID_SEGMENTS = 64 -- 64 x 64 칸, 정점 4,225개로 파도 표면의 큰 격자/면 경계를 완화
 local SURFACE_HEIGHT = 0.25
 local UPDATE_INTERVAL = 1 / 30
 local COLOR_UPDATE_INTERVAL = 0.12

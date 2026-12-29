@@ -60,64 +60,84 @@ local islands = {
 	{name = "Island_FarSouth", x = -160, z = -900, radius = 23, height = 0.68},
 }
 
-local function fillIsland(island)
+local function fillIsland(island, islandIndex)
 	local center = Vector3.new(island.x, 0, island.z)
 	local radius = island.radius
-	-- 메인 허브 섬에는 넓은 모래 해안 선반을 추가해 바다와 잔디 사이의 회색 바닥 노출을 줄입니다.
-	if island.name == "MainIsland" then
-		Terrain:FillBall(center + Vector3.new(0, -60, 0), 110, Enum.Material.Sand)
-	end
 	local heightScale = island.height
 
-	Terrain:FillBall(
-		center + Vector3.new(0, -radius * 0.45, 0),
-		radius,
-		Enum.Material.Sand
-	)
+	-- 중앙 허브 섬은 기존 모양을 그대로 유지합니다.
+	if island.name == "MainIsland" then
+		Terrain:FillBall(center + Vector3.new(0, -60, 0), 110, Enum.Material.Sand)
+		Terrain:FillBall(center + Vector3.new(0, -radius * 0.45, 0), radius, Enum.Material.Sand)
+		Terrain:FillBall(center + Vector3.new(radius * 0.48, -radius * 0.48, radius * 0.12), radius * 0.58, Enum.Material.Sand)
+		Terrain:FillBall(center + Vector3.new(-radius * 0.42, -radius * 0.50, -radius * 0.18), radius * 0.52, Enum.Material.Sand)
 
-	Terrain:FillBall(
-		center + Vector3.new(radius * 0.48, -radius * 0.48, radius * 0.12),
-		radius * 0.58,
-		Enum.Material.Sand
-	)
-	Terrain:FillBall(
-		center + Vector3.new(-radius * 0.42, -radius * 0.50, -radius * 0.18),
-		radius * 0.52,
-		Enum.Material.Sand
-	)
+		local grassRadius = radius * 0.78
+		local grassCenterY = -radius * 0.12 + radius * 0.06 * heightScale
+		Terrain:FillBall(center + Vector3.new(0, grassCenterY, 0), grassRadius, Enum.Material.Grass)
+		Terrain:FillBall(center + Vector3.new(radius * 0.30, grassCenterY + 2, radius * 0.18), grassRadius * 0.58, Enum.Material.Grass)
+		Terrain:FillBall(center + Vector3.new(-radius * 0.28, grassCenterY + 1, -radius * 0.22), grassRadius * 0.52, Enum.Material.Grass)
+		Terrain:FillBall(center + Vector3.new(-radius * 0.08, radius * 0.48 * heightScale, -radius * 0.12), radius * 0.30, Enum.Material.Rock)
+		Terrain:FillBall(center + Vector3.new(radius * 0.58, -radius * 0.02, -radius * 0.12), radius * 0.16, Enum.Material.Rock)
+		return
+	end
 
-	local grassRadius = radius * 0.78
-	local grassCenterY = -radius * 0.12 + radius * 0.06 * heightScale
-	Terrain:FillBall(
-		center + Vector3.new(0, grassCenterY, 0),
-		grassRadius,
-		Enum.Material.Grass
-	)
-	Terrain:FillBall(
-		center + Vector3.new(radius * 0.30, grassCenterY + 2, radius * 0.18),
-		grassRadius * 0.58,
-		Enum.Material.Grass
-	)
-	Terrain:FillBall(
-		center + Vector3.new(-radius * 0.28, grassCenterY + 1, -radius * 0.22),
-		grassRadius * 0.52,
-		Enum.Material.Grass
-	)
+	-- 주변 섬은 섬마다 다른 시드로 노이즈를 적용해 해안선과 언덕을 다르게 만듭니다.
+	local seed = islandIndex * 17.31
+	local function islandNoise(angle, layer)
+		local nx = math.cos(angle) * 1.7 + seed
+		local nz = math.sin(angle) * 1.7 - seed
+		return math.noise(nx, nz, layer + seed * 0.13)
+	end
 
-	Terrain:FillBall(
-		center + Vector3.new(-radius * 0.08, radius * 0.48 * heightScale, -radius * 0.12),
-		radius * 0.30,
-		Enum.Material.Rock
-	)
-	Terrain:FillBall(
-		center + Vector3.new(radius * 0.58, -radius * 0.02, -radius * 0.12),
-		radius * 0.16,
-		Enum.Material.Rock
-	)
+	-- 두 겹의 모래 덩어리와 22개의 해안 돌출부를 겹쳐 둥근 원형을 깨뜨립니다.
+	Terrain:FillBall(center + Vector3.new(0, -radius * 0.48, 0), radius * 0.78, Enum.Material.Sand)
+	for segment = 1, 22 do
+		local angle = (segment / 22) * math.pi * 2
+		local coastNoise = islandNoise(angle, 1)
+		local lobeRadius = radius * (0.48 + coastNoise * 0.10)
+		local distance = radius * (0.40 + coastNoise * 0.045)
+		local offset = Vector3.new(math.cos(angle) * distance, -radius * 0.47, math.sin(angle) * distance)
+		Terrain:FillBall(center + offset, lobeRadius, Enum.Material.Sand)
+	end
+
+	-- 잔디는 해안 안쪽에만 배치하고, 서로 다른 높이의 둔덕을 만들어 평평한 느낌을 줄입니다.
+	local grassBaseY = -radius * 0.18 + radius * 0.05 * heightScale
+	Terrain:FillBall(center + Vector3.new(0, grassBaseY, 0), radius * 0.58, Enum.Material.Grass)
+	for mound = 1, 9 do
+		local angle = (mound / 9) * math.pi * 2 + seed
+		local moundNoise = islandNoise(angle, 3)
+		local distance = radius * (0.20 + 0.12 * math.abs(moundNoise))
+		local moundHeight = radius * (0.10 + 0.10 * (moundNoise + 1) * 0.5) * heightScale
+		local moundSize = radius * (0.27 + 0.045 * moundNoise)
+		local offset = Vector3.new(math.cos(angle) * distance, grassBaseY + moundHeight * 0.35, math.sin(angle) * distance)
+		Terrain:FillBall(center + offset, moundSize, Enum.Material.Grass)
+	end
+
+	-- 바위 봉우리와 해안 암반을 불규칙하게 섞어 섬마다 실루엣을 차별화합니다.
+	for peak = 1, 3 do
+		local angle = peak * 2.17 + seed
+		local peakNoise = islandNoise(angle, 5)
+		local distance = radius * (0.12 + 0.20 * math.abs(peakNoise))
+		local peakHeight = radius * (0.30 + 0.16 * (peakNoise + 1) * 0.5) * heightScale
+		local peakSize = radius * (0.13 + 0.035 * peakNoise)
+		local offset = Vector3.new(math.cos(angle) * distance, peakHeight - radius * 0.15, math.sin(angle) * distance)
+		Terrain:FillBall(center + offset, peakSize, Enum.Material.Rock)
+	end
+
+	-- 일부 섬에는 해안 바깥으로 낮은 암초가 드러나도록 추가합니다.
+	for reef = 1, 4 do
+		local angle = reef * 1.57 + seed * 0.7
+		local reefNoise = islandNoise(angle, 7)
+		local distance = radius * (0.82 + reefNoise * 0.08)
+		local reefSize = radius * (0.12 + 0.025 * reefNoise)
+		local offset = Vector3.new(math.cos(angle) * distance, -radius * 0.52, math.sin(angle) * distance)
+		Terrain:FillBall(center + offset, reefSize, Enum.Material.Sand)
+	end
 end
 
-for _, island in ipairs(islands) do
-	fillIsland(island)
+for islandIndex, island in ipairs(islands) do
+	fillIsland(island, islandIndex)
 	print("섬 생성:", island.name)
 end
 

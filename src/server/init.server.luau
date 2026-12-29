@@ -78,7 +78,7 @@ local function fillIsland(island, islandIndex)
 	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
 	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		local BASE_Y = -24
+		local BASE_Y = -160 -- 섬의 지하 기반을 깊게 내려 수중에서 섬 아래로 파고들 수 없게 합니다.
 		local MAIN_RADIUS = 108
 		local STEP = 4
 
@@ -176,7 +176,11 @@ local function fillIsland(island, islandIndex)
 		return math.noise(nx, nz, layer + seed * 0.13)
 	end
 
-	-- 두 겹의 모래 덩어리와 22개의 해안 돌출부를 겹쳐 둥근 원형을 깨뜨립니다.
+	-- 해수면 아래까지 이어지는 둥근 암반/모래 기반을 먼저 생성합니다.
+	-- 섬 아래에 빈 공간이 생기지 않도록 바닥을 깊게 채우며, 구형 단면으로 네모난 받침을 피합니다.
+	Terrain:FillBall(center + Vector3.new(0, -radius * 2.5, 0), radius * 2.5, Enum.Material.Sand)
+
+	-- 기존 해안 돌출부와 22개의 해안 디테일을 겹쳐 자연스러운 해안선을 만듭니다.
 	Terrain:FillBall(center + Vector3.new(0, -radius * 0.48, 0), radius * 0.78, Enum.Material.Sand)
 	for segment = 1, 22 do
 		local angle = (segment / 22) * math.pi * 2
@@ -510,9 +514,9 @@ local function buildShop(shopName, centerX, centerZ, accentColor)
 	end
 end
 
-buildShop("GENERAL STORE", -29, -37, Color3.fromRGB(166, 111, 65))
-buildShop("BAIT & TACKLE", 0, -37, Color3.fromRGB(64, 132, 126))
-buildShop("BOAT RENTAL", 29, -37, Color3.fromRGB(76, 112, 153))
+buildShop("FISH SHOP", -29, -37, Color3.fromRGB(166, 111, 65))
+buildShop("FISHING ROD SHOP", 0, -37, Color3.fromRGB(64, 132, 126))
+buildShop("BOAT SHOP", 29, -37, Color3.fromRGB(76, 112, 153))
 
 -- 광장 주변 휴식용 벤치
 for _, x in ipairs({-54, 54}) do

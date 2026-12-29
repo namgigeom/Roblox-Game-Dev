@@ -128,3 +128,19 @@
 - Git 커밋: `e6c527cda53b82b93abe1e5c9dcadcd97c8bf572`
 - 검증 상태: GitHub 반영 완료. Roblox Studio에서 부두가 섬 해안과 자연스럽게 이어지는지, 스폰 캐릭터가 부두 갑판 위에 생성되는지 테스트 필요.
 - 남은 작업: 플레이 테스트 후 부두 시작점/높이와 스폰 좌표를 필요에 따라 미세 조정.
+
+
+### 9. 바다 반사 효과 강화
+- 작업일: 2026-12-30
+- 수정 파일:
+  - `src/server/init.server.luau`
+  - `src/client/ocean.client.luau`
+- 목표: 바다 표면에 하늘과 주변 환경이 더 잘 비치도록 반사감을 강화.
+- 변경 내용:
+  - Terrain의 `WaterReflectance`를 0.08에서 1로 변경해 Roblox 기본 물 반사를 최대로 설정.
+  - 커스텀 거스트너 파도 메시의 투명도를 0.08에서 0.22로 높이고 Reflectance를 0.08에서 0.22로 높여 아래 Terrain 물과 반사 효과가 더 드러나도록 조정.
+- Git 커밋:
+  - 서버: `53025c4ecfa668c68cfc69b8e15e5dc2efa44a22`
+  - 클라이언트: `41406325fb6b0ce84ecce435d5fb79dc72cdef7b`
+- 검증 상태: GitHub 반영 완료. Roblox Studio의 Play 테스트에서 하늘/섬 반사, 파도 색상과 투명도, 메시와 Terrain 물의 겹침을 확인해야 함.
+- 기술적 한계: Roblox는 개발자가 커스텀 셰이더로 실제 평면 반사(Planar Reflection)를 직접 구현할 수 있는 일반적인 렌더 타깃 API를 제공하지 않음. 이번 변경은 Terrain 물의 엔진 내장 반사와 표면 재질 반사를 활용한 근사 효과이며, 카메라 각도/화면 밖 오브젝트/그래픽 품질에 따라 반사가 제한될 수 있음. ViewportFrame로 장면 전체를 매 프레임 복제하는 방식은 Terrain 미지원 및 성능 부담 때문에 사용하지 않음.

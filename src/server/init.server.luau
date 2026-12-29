@@ -4,7 +4,8 @@
 local Workspace = game:GetService("Workspace")
 local Terrain = Workspace.Terrain
 
-local OCEAN_SIZE = 2048
+local OCEAN_SIZE = 16384 -- 섬 주변을 훨씬 넘어서는 넓은 바다 영역
+local CLEANUP_SIZE = 2048 -- 기존 생성 지형이 있던 중앙 구역만 정리
 local OCEAN_CENTER_Y = -4
 local OCEAN_DEPTH = 8
 
@@ -27,7 +28,7 @@ end
 -- 새 섬 위치가 이전 위치와 겹치지 않으므로 이전 섬 잔여물이 남지 않게 합니다.
 Terrain:FillBlock(
 	CFrame.new(0, 0, 0),
-	Vector3.new(OCEAN_SIZE, 160, OCEAN_SIZE),
+	Vector3.new(CLEANUP_SIZE, 160, CLEANUP_SIZE),
 	Enum.Material.Air
 )
 

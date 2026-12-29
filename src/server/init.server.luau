@@ -51,7 +51,7 @@ mapFolder.Parent = Workspace
 -- 섬 사이의 바다를 넓게 확보했습니다.
 -- 중앙 섬에서 다른 섬까지는 대략 650~1,200 스터드 거리입니다.
 local islands = {
-	{name = "MainIsland", x = 0, z = 0, radius = 85, height = 1.05},
+	{name = "MainIsland", x = 0, z = 0, radius = 108, height = 1.05},
 	{name = "Island_East", x = 760, z = -220, radius = 34, height = 0.82},
 	{name = "Island_West", x = -790, z = 260, radius = 30, height = 0.78},
 	{name = "Island_North", x = 180, z = 850, radius = 27, height = 0.72},
@@ -65,29 +65,96 @@ local function fillIsland(island, islandIndex)
 	local radius = island.radius
 	local heightScale = island.height
 
-	-- 메인섬: 네모난 받침 없이 넓은 모래 해안과 완만한 잔디 언덕을 Terrain만으로 구성합니다.
+	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
+	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		-- 바닷속까지 이어지는 넓은 모래 기반. 중심부는 높고 바깥으로 갈수록 수면 아래로 완만하게 내려갑니다.
-		Terrain:FillBall(center + Vector3.new(0, -75, 0), 125, Enum.Material.Sand)
+		local BASE_Y = -24
+		local MAIN_RADIUS = 108
+		local STEP = 4
 
-		-- 해안선을 완전한 원형에서 벗어나게 하는 낮은 모래 돌출부.
-		for segment = 1, 16 do
-			local angle = (segment / 16) * math.pi * 2
-			local noise = math.noise(math.cos(angle) * 1.8 + 11, math.sin(angle) * 1.8 - 7, 0.35)
-			local distance = 66 + noise * 9
-			local lobeSize = 37 + noise * 5
-			local offset = Vector3.new(math.cos(angle) * distance, -70 + noise * 2, math.sin(angle) * distance)
-			Terrain:FillBall(center + offset, lobeSize, Enum.Material.Sand)
+		local function smoothStep(edge0, edge1, value)
+			local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
+			return t * t * (3 - 2 * t)
 		end
 
-		-- 중앙 잔디 언덕. 상점 구역 아래도 Terrain이 받치므로 별도 네모 바닥이 필요 없습니다.
-		Terrain:FillBall(center + Vector3.new(0, -30, 0), 95, Enum.Material.Grass)
-		Terrain:FillBall(center + Vector3.new(-31, -31, 20), 42, Enum.Material.Grass)
-		Terrain:FillBall(center + Vector3.new(34, -34, 18), 36, Enum.Material.Grass)
+		local function getMainIslandHeight(worldX, worldZ)
+			local x = worldX - island.x
+			local z = worldZ - island.z
+			local distance = math.sqrt(x * x + z * z)
 
-		-- 중앙과 동쪽 가장자리에 자연스러운 암반 노출부.
-		Terrain:FillBall(center + Vector3.new(-8, 40, -13), 25, Enum.Material.Rock)
-		Terrain:FillBall(center + Vector3.new(58, 3, -12), 14, Enum.Material.Rock)
+			-- 큰 해안 굴곡과 작은 표면 노이즈를 섞어 원형 테두리를 깨뜨립니다.
+			local coastNoise = math.noise(x / 34, z / 34, 11.7) * 10
+				+ math.noise(x / 15, z / 15, 4.2) * 2.2
+			local effectiveDistance = distance + coastNoise
+			if effectiveDistance > MAIN_RADIUS + 12 then
+				return nil
+			end
+
+			local t = math.clamp(1 - effectiveDistance / (MAIN_RADIUS + 12), 0, 1)
+			local height = -11 + (28 * (t ^ 1.32))
+
+			-- 북서쪽에 완만한 언덕을 만들고, 정상부는 암반이 드러나도록 합니다.
+			local hillDistance = math.sqrt((x + 17) ^ 2 + (z + 28) ^ 2)
+			local hill = math.max(0, 1 - hillDistance / 49)
+			height += 22 * (hill ^ 1.65)
+
+			-- 상점 3개가 놓이는 마을 중심은 부드러운 타원형 평탄지로 만듭니다.
+			-- 사각형 Part를 깔지 않고 지형 함수 자체를 평탄하게 보정합니다.
+			local villageDistance = math.sqrt((x / 52) ^ 2 + ((z + 37) / 31) ^ 2)
+			local villageWeight = 1 - smoothStep(0.72, 1.18, villageDistance)
+			height = height * (1 - villageWeight) + 13.5 * villageWeight
+
+			-- 동쪽 부두로 이어지는 낮고 완만한 모래 길.
+			local pathDistance = math.abs(z)
+			local pathWeight = (1 - smoothStep(10, 19, pathDistance))
+				* smoothStep(48, 65, x) * (1 - smoothStep(99, 116, x))
+			if pathWeight > 0 then
+				height = height * (1 - pathWeight) + 3.7 * pathWeight
+			end
+
+			-- 잔잔한 지표 굴곡. 마을 바닥과 부두 길에는 적용량을 줄입니다.
+			local detail = math.noise(x / 11, z / 11, 3.1) * 1.25
+			height += detail * (1 - villageWeight * 0.9) * (1 - pathWeight * 0.85)
+			return height
+		end
+
+		-- 외부의 기존 Terrain/바다는 건드리지 않고 메인섬 범위 안의 열만 채웁니다.
+		for x = -MAIN_RADIUS - 16, MAIN_RADIUS + 16, STEP do
+			for z = -MAIN_RADIUS - 16, MAIN_RADIUS + 16, STEP do
+				local worldX = island.x + x
+				local worldZ = island.z + z
+				local surfaceY = getMainIslandHeight(worldX, worldZ)
+				if surfaceY and surfaceY > BASE_Y then
+					local columnHeight = surfaceY - BASE_Y
+					local columnCenterY = BASE_Y + columnHeight * 0.5
+					local topMaterial = Enum.Material.Sand
+					if surfaceY >= 4 then
+						topMaterial = Enum.Material.Grass
+					end
+					if surfaceY >= 27 then
+						topMaterial = Enum.Material.Rock
+					end
+
+					-- 아래쪽은 모래 기반, 표면 마지막 4스터드는 지형 높이에 따라 재질 적용.
+					if columnHeight > STEP then
+						local lowerHeight = columnHeight - STEP
+						Terrain:FillBlock(
+							CFrame.new(worldX, BASE_Y + lowerHeight * 0.5, worldZ),
+							Vector3.new(STEP, lowerHeight, STEP),
+							Enum.Material.Sand
+						)
+					end
+				Terrain:FillBlock(
+						CFrame.new(worldX, surfaceY - STEP * 0.5, worldZ),
+						Vector3.new(STEP, STEP, STEP),
+						topMaterial
+					)
+				end
+			end
+		end
+
+		-- 상점/부두가 사용할 수 있도록 같은 높이 함수를 외부 범위에서도 참조합니다.
+		_G.GetMainIslandHeight = getMainIslandHeight
 		return
 	end
 
@@ -311,9 +378,9 @@ dockFolder.Parent = mapFolder
 
 local woodColor = Color3.fromRGB(112, 78, 48)
 local darkWoodColor = Color3.fromRGB(76, 52, 34)
-local deckY = 20
+local deckY = 4.5
 local dockWidth = 20
-local dockStartX = 84
+local dockStartX = 72
 local dockEndX = 230
 local plankLength = 12
 
@@ -335,8 +402,8 @@ for x = 90, 210, 24 do
 	for _, z in ipairs({-7, 7}) do
 		local post = Instance.new("Part")
 		post.Name = "DockSupport"
-		post.Size = Vector3.new(2.2, 22, 2.2)
-		post.Position = Vector3.new(x, 9, z)
+		post.Size = Vector3.new(2.2, deckY + 20, 2.2)
+		post.Position = Vector3.new(x, (deckY - 20) * 0.5, z)
 		post.Anchored = true
 		post.Material = Enum.Material.Wood
 		post.Color = darkWoodColor
@@ -410,7 +477,8 @@ local function buildShop(shopName, centerX, centerZ, accentColor)
 	shop.Name = shopName:gsub("%s+", "") .. "Shop"
 	shop.Parent = hubFolder
 
-	local floorY = 52.0
+	local groundY = (_G.GetMainIslandHeight and _G.GetMainIslandHeight(centerX, centerZ)) or 12.5
+	local floorY = groundY + 0.6
 	local halfX = 9
 	local halfZ = 6
 	makeHubPart("ShopFloor", Vector3.new(20, 1.2, 14), Vector3.new(centerX, floorY, centerZ), Color3.fromRGB(132, 94, 59), Enum.Material.WoodPlanks, shop)
@@ -438,8 +506,9 @@ buildShop("BOAT RENTAL", 29, -37, Color3.fromRGB(76, 112, 153))
 
 -- 광장 주변 휴식용 벤치
 for _, x in ipairs({-54, 54}) do
-	makeHubPart("VillageBenchSeat", Vector3.new(12, 1, 3), Vector3.new(x, 46, 20), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
-	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, 48, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+	local benchGroundY = (_G.GetMainIslandHeight and _G.GetMainIslandHeight(x, 20)) or 8
+	makeHubPart("VillageBenchSeat", Vector3.new(12, 1, 3), Vector3.new(x, benchGroundY + 0.5, 20), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
+	makeHubPart("VillageBenchBack", Vector3.new(12, 4, 1), Vector3.new(x, benchGroundY + 2.5, 21), Color3.fromRGB(117, 79, 48), Enum.Material.Wood)
 end
 
 -- 이전에 섬 안쪽에 남아 있는 SpawnLocation을 모두 제거합니다.

@@ -491,7 +491,35 @@ castRemote.OnServerEvent:Connect(function(player, action, targetPosition)
 			return
 		end
 
+		state.phase = "Fight"
+		state.fightStartedAt = os.clock()
+		state.fightDeadline = state.fightStartedAt + 18
+		castRemote:FireClient(player, "FightStarted", 18)
+
+		task.delay(18, function()
+			if fishingStates[player] ~= state or state.phase ~= "Fight" then return end
+			fishingStates[player] = nil
+			castRemote:FireClient(player, "FightFailed", "물고기가 도망갔습니다.")
+		end)
+
+	elseif action == "FightResult" then
+		local state = fishingStates[player]
+		if not state or state.phase ~= "Fight" then return end
+		if typeof(targetPosition) ~= "boolean" then return end
+		local elapsed = os.clock() - (state.fightStartedAt or os.clock())
+		if elapsed > 18 then return end
+		if elapsed < 5 then return end
+		if player.Character ~= state.character or not getEquippedRod(player) then
+			cancelFishing(player, "낚싯대를 놓아 낚시가 취소되었습니다.")
+			return
+		end
+
 		fishingStates[player] = nil
+		if not targetPosition then
+			castRemote:FireClient(player, "FightFailed", "물고기가 도망갔습니다.")
+			return
+		end
+
 		local fishData = chooseFish()
 		local totalFish, totalCoins = addFishToInventory(player, fishData)
 		castRemote:FireClient(

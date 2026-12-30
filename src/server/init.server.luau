@@ -25,8 +25,8 @@ end
 -- 현재 프로젝트의 절차 생성 지형(기존 섬 포함)을 정리한 뒤 바다를 다시 채웁니다.
 -- 새 섬 위치가 이전 위치와 겹치지 않으므로 이전 섬 잔여물이 남지 않게 합니다.
 Terrain:FillBlock(
-	CFrame.new(0, 0, 0),
-	Vector3.new(CLEANUP_SIZE, 160, CLEANUP_SIZE),
+	CFrame.new(0, -128, 0),
+	Vector3.new(CLEANUP_SIZE, 512, CLEANUP_SIZE),
 	Enum.Material.Air
 )
 
@@ -78,13 +78,19 @@ local function fillIsland(island, islandIndex)
 	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
 	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		local BASE_Y = -88 -- 섬 아래를 깊게 채우고, 주변 해저 사면과 끊김 없이 연결합니다.
+		local BASE_Y = -240 -- 메인섬 중심부를 깊은 해저까지 하나의 연속된 땅덩어리로 채웁니다.
 		local MAIN_RADIUS = 108
+		local BASE_TRANSITION_RADIUS = MAIN_RADIUS + 16
 		local STEP = 4
 
 		local function smoothStep(edge0, edge1, value)
 			local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
 			return t * t * (3 - 2 * t)
+		end
+
+		-- 중심은 Y=-240까지 깊게 채우고, 섬 외곽으로 갈수록 기존 해저 높이(-88)에 부드럽게 연결합니다.
+		local function getIslandBaseY(distance)
+			return BASE_Y + (-88 - BASE_Y) * smoothStep(0, BASE_TRANSITION_RADIUS, distance)
 		end
 
 		local function getMainIslandHeight(worldX, worldZ)
@@ -135,8 +141,9 @@ local function fillIsland(island, islandIndex)
 				local worldZ = island.z + z
 				local surfaceY = getMainIslandHeight(worldX, worldZ)
 				if surfaceY and surfaceY > BASE_Y then
-					local columnHeight = surfaceY - BASE_Y
-					local columnCenterY = BASE_Y + columnHeight * 0.5
+					local baseY = getIslandBaseY(math.sqrt(x * x + z * z))
+					local columnHeight = surfaceY - baseY
+					local columnCenterY = baseY + columnHeight * 0.5
 					local topMaterial = Enum.Material.Sand
 					if surfaceY >= 4 then
 						topMaterial = Enum.Material.Grass
@@ -149,7 +156,7 @@ local function fillIsland(island, islandIndex)
 					if columnHeight > STEP then
 						local lowerHeight = columnHeight - STEP
 						Terrain:FillBlock(
-							CFrame.new(worldX, BASE_Y + lowerHeight * 0.5, worldZ),
+							CFrame.new(worldX, baseY + lowerHeight * 0.5, worldZ),
 							Vector3.new(STEP, lowerHeight, STEP),
 							Enum.Material.Sand
 						)
@@ -164,8 +171,8 @@ local function fillIsland(island, islandIndex)
 		end
 
 		-- 메인섬 해안에서 사방으로 멀어질수록 깊어지는 수중 대륙붕을 만듭니다.
-		-- 섬 밑면은 BASE_Y까지 연속해서 채우고, 반경 112~320 구간은
-		-- 수중 표면을 Y=-12에서 Y=-80까지 서서히 낮춰 섬 아래로 수영해 들어가는 길을 막습니다.
+		-- 섬 밑면은 중심 Y=-240부터 외곽 Y=-88까지 모래 Terrain으로 꽉 채우고,
+		-- 반경 112~320 구간은 수중 표면을 Y=-12에서 Y=-80까지 서서히 낮춥니다.
 		local SLOPE_START_RADIUS = 112
 		local SLOPE_END_RADIUS = 320
 		local SLOPE_OUTER_FLOOR_Y = -80
@@ -176,9 +183,10 @@ local function fillIsland(island, islandIndex)
 					local alpha = (distance - SLOPE_START_RADIUS) / (SLOPE_END_RADIUS - SLOPE_START_RADIUS)
 					local easedAlpha = alpha * alpha * (3 - 2 * alpha)
 					local surfaceY = -12 + (SLOPE_OUTER_FLOOR_Y + 12) * easedAlpha
-					local columnHeight = math.max(STEP, surfaceY - BASE_Y)
+					local baseY = getIslandBaseY(distance)
+					local columnHeight = math.max(STEP, surfaceY - baseY)
 					Terrain:FillBlock(
-						CFrame.new(island.x + x, BASE_Y + columnHeight * 0.5, island.z + z),
+						CFrame.new(island.x + x, baseY + columnHeight * 0.5, island.z + z),
 						Vector3.new(STEP, columnHeight, STEP),
 						Enum.Material.Sand
 					)

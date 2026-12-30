@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local dock = Workspace:WaitForChild("GeneratedArchipelago"):WaitForChild("MainIslandDock")
 local remoteFolder = ReplicatedStorage:FindFirstChild("FishingRemotes") or Instance.new("Folder")
 remoteFolder.Name = "FishingRemotes"
 remoteFolder.Parent = ReplicatedStorage
@@ -39,16 +38,14 @@ local function weldTo(root, part)
 	weld.Parent = root
 end
 
-local function buildBoat(player)
+local function buildBoat(player, spawnCFrame)
 	if boats[player] and boats[player].Parent then
-		boats[player]:Destroy()
+		return
 	end
 
 	local model = Instance.new("Model")
-	model.Name = player.Name .. "_RentalBoat"
+	model.Name = player.Name .. "_Boat"
 	model:SetAttribute("OwnerUserId", player.UserId)
-
-	local spawnCFrame = CFrame.new(246, 1.5, 0) * CFrame.Angles(0, math.rad(90), 0)
 	local hull = makePart(model, "Hull", Vector3.new(14, 1.35, 6.8), spawnCFrame, Color3.fromRGB(104, 65, 39), Enum.Material.WoodPlanks)
 	hull.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.25, 0.05, 1, 1)
 	model.PrimaryPart = hull
@@ -153,24 +150,75 @@ local function buildBoat(player)
 		stabilizer.CFrame = CFrame.new(hull.Position) * CFrame.Angles(0, yaw, 0)
 	end)
 end
-local rentalPost = Instance.new("Part")
-rentalPost.Name = "BoatRentalPromptPost"
-rentalPost.Size = Vector3.new(1, 4, 1)
-rentalPost.Position = Vector3.new(222, 7, 0)
-rentalPost.Anchored = true
-rentalPost.Transparency = 1
-rentalPost.CanCollide = false
-rentalPost.Parent = dock
+local function giveBoat(player)
+	local backpack = player:WaitForChild("Backpack")
+	if backpack:FindFirstChild("WoodenBoat") or (player.Character and player.Character:FindFirstChild("WoodenBoat")) then
+		return
+	end
 
-local prompt = Instance.new("ProximityPrompt")
-prompt.Name = "RentBoatPrompt"
-prompt.ActionText = "보트 대여"
-prompt.ObjectText = "BOAT RENTAL"
-prompt.KeyboardKeyCode = Enum.KeyCode.E
-prompt.HoldDuration = 0.5
-prompt.MaxActivationDistance = 12
-prompt.Parent = rentalPost
-prompt.Triggered:Connect(buildBoat)
+	local tool = Instance.new("Tool")
+	tool.Name = "WoodenBoat"
+	tool.ToolTip = "장착한 뒤 클릭하면 앞쪽 바다에 보트를 소환합니다."
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+
+	-- 인벤토리와 손에 표시되는 작은 목재 보트 모양 아이템.
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(1.5, 0.28, 0.62)
+	handle.Color = Color3.fromRGB(119, 75, 43)
+	handle.Material = Enum.Material.WoodPlanks
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.TopSurface = Enum.SurfaceType.Smooth
+	handle.BottomSurface = Enum.SurfaceType.Smooth
+	handle.Parent = tool
+
+	local function addMiniPart(name, size, offset, color)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CFrame = handle.CFrame * CFrame.new(offset)
+		part.Color = color
+		part.Material = Enum.Material.Wood
+		part.Anchored = false
+		part.CanCollide = false
+		part.Massless = true
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = tool
+
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = handle
+		weld.Part1 = part
+		weld.Parent = handle
+	end
+
+	addMiniPart("MiniBow", Vector3.new(0.35, 0.22, 0.48), Vector3.new(0.78, 0.12, 0),
+		Color3.fromRGB(166, 116, 69))
+	addMiniPart("MiniSeat", Vector3.new(0.18, 0.12, 0.52), Vector3.new(-0.12, 0.19, 0),
+		Color3.fromRGB(206, 158, 99))
+
+	tool.Activated:Connect(function()
+		if tool.Parent ~= player.Character then return end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		if boats[player] and boats[player].Parent then return end
+
+		local look = root.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		if flatLook.Magnitude < 0.01 then return end
+		flatLook = flatLook.Unit
+
+		local spawnPosition = root.Position + flatLook * 24
+		spawnPosition = Vector3.new(spawnPosition.X, 1.5, spawnPosition.Z)
+		local yaw = math.atan2(-flatLook.Z, flatLook.X)
+		buildBoat(player, CFrame.new(spawnPosition) * CFrame.Angles(0, yaw, 0))
+	end)
+
+	tool.Parent = backpack
+end
 
 local function giveRod(player)
 	local backpack = player:WaitForChild("Backpack")
@@ -257,9 +305,11 @@ Players.PlayerAdded:Connect(function(player)
 	fish.Value = 0
 	fish.Parent = leaderstats
 	giveRod(player)
+	giveBoat(player)
 	player.CharacterAdded:Connect(function()
 		task.wait(0.5)
 		giveRod(player)
+		giveBoat(player)
 	end)
 end)
 

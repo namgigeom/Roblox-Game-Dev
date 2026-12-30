@@ -169,14 +169,13 @@ end
 
 -- 서버에서 생성하는 7개 섬의 위치/반경과 같은 기준으로 얕은 물을 계산합니다.
 local islandShallows = {
-	-- surfaceRadius는 화면용 바다 메시가 비워야 할 육지 영역입니다.
-	{position = Vector2.new(0, 0), radius = 112, surfaceRadius = 136},
-	{position = Vector2.new(760, -220), radius = 34, surfaceRadius = 42},
-	{position = Vector2.new(-790, 260), radius = 30, surfaceRadius = 38},
-	{position = Vector2.new(180, 850), radius = 27, surfaceRadius = 35},
-	{position = Vector2.new(-790, -740), radius = 36, surfaceRadius = 44},
-	{position = Vector2.new(820, 690), radius = 25, surfaceRadius = 33},
-	{position = Vector2.new(-160, -900), radius = 23, surfaceRadius = 31},
+	{position = Vector2.new(0, 0), radius = 112},
+	{position = Vector2.new(760, -220), radius = 34},
+	{position = Vector2.new(-790, 260), radius = 30},
+	{position = Vector2.new(180, 850), radius = 27},
+	{position = Vector2.new(-790, -740), radius = 36},
+	{position = Vector2.new(820, 690), radius = 25},
+	{position = Vector2.new(-160, -900), radius = 23},
 }
 
 local shallowColor = Color3.fromRGB(80, 205, 185)
@@ -191,23 +190,6 @@ local function getShallowFactor(worldX, worldZ)
 		nearest = math.min(nearest, distance - island.radius)
 	end
 	return math.clamp(1 - math.max(nearest, 0) / 150, 0, 1)
-end
-
--- 바다 메시가 섬 지형 위를 덮지 않도록 섬의 육지 영역에 투명 구멍을 만듭니다.
--- Terrain Water는 그대로 남아 있으므로 섬 바깥의 실제 물/수영 판정에는 영향이 없습니다.
-local function getOceanAlpha(worldX, worldZ, shallow)
-	local nearestShore = math.huge
-	for _, island in ipairs(islandShallows) do
-		local dx = worldX - island.position.X
-		local dz = worldZ - island.position.Y
-		local distance = math.sqrt(dx * dx + dz * dz)
-		nearestShore = math.min(nearestShore, distance - island.surfaceRadius)
-	end
-
-	-- 육지 안쪽은 완전히 투명하게 하고, 해안 바깥 24스터드에서 자연스럽게 바다 표면을 되살립니다.
-	local shorelineFade = math.clamp(nearestShore / 24, 0, 1)
-	local oceanAlpha = 0.88 - shallow * 0.34
-	return oceanAlpha * shorelineFade
 end
 
 -- 파도마루에 나타나는 작은 포말 조각들(클라이언트 전용).
@@ -326,7 +308,7 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 				local worldZ = centerZ + displaced.Z
 				local shallow = getShallowFactor(worldX, worldZ)
 				local color = deepColor:Lerp(shallowColor, shallow)
-				local alpha = getOceanAlpha(worldX, worldZ, shallow)
+				local alpha = 0.88 - shallow * 0.34
 				for _, colorId in ipairs(vertexColorIds[zIndex][xIndex]) do
 					editableMesh:SetColor(colorId, color)
 					editableMesh:SetColorAlpha(colorId, alpha)

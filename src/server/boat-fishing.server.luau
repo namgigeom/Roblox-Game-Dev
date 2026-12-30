@@ -1,4 +1,4 @@
--- 보트 대여와 낚싯대 기본 시스템
+-- 보트 아이템 소환과 낚싯대 기본 시스템
 -- Server = 서버: 보트 생성, 이동, 낚시 보상처럼 공정성이 필요한 처리를 담당합니다.
 
 local Players = game:GetService("Players")
@@ -135,7 +135,7 @@ local function buildBoat(player, spawnCFrame)
 	boats[player] = model
 	pcall(function() hull:SetNetworkOwner(player) end)
 
-	local yaw = math.rad(90)
+	local _, yaw, _ = spawnCFrame:ToOrientation()
 	local connection
 	connection = RunService.Heartbeat:Connect(function(dt)
 		if not model.Parent or not player.Parent then

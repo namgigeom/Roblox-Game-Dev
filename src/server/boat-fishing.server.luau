@@ -16,6 +16,8 @@ castRemote.Parent = remoteFolder
 
 local boats = {}
 local lastCast = {}
+local fishingStates = {}
+local fishingRandom = Random.new()
 
 local function makePart(parent, name, size, cframe, color, material)
 	local part = Instance.new("Part")

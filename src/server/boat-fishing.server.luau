@@ -296,50 +296,210 @@ local function giveRod(player)
 	tool.Parent = backpack
 end
 
-Players.PlayerAdded:Connect(function(player)
-	local leaderstats = Instance.new("Folder")
-	leaderstats.Name = "leaderstats"
-	leaderstats.Parent = player
-	local fish = Instance.new("IntValue")
+local fishCatalog = {
+	{name = "정어리", rarity = "일반", weight = 52, price = 8},
+	{name = "열대어", rarity = "일반", weight = 30, price = 15},
+	{name = "복어", rarity = "희귀", weight = 14, price = 45},
+	{name = "황금 참치", rarity = "전설", weight = 4, price = 180},
+}
+
+local function cancelFishing(player, message)
+	local state = fishingStates[player]
+	if not state then return end
+	fishingStates[player] = nil
+	castRemote:FireClient(player, "Cancelled", message or "낚시가 취소되었습니다.")
+end
+
+local function chooseFish()
+	local totalWeight = 0
+	for _, fishData in ipairs(fishCatalog) do
+		totalWeight += fishData.weight
+	end
+
+	local roll = fishingRandom:NextNumber(0, totalWeight)
+	local cursor = 0
+	for _, fishData in ipairs(fishCatalog) do
+		cursor += fishData.weight
+		if roll <= cursor then
+			return fishData
+		end
+	end
+	return fishCatalog[1]
+end
+
+local function getEquippedRod(player)
+	local character = player.Character
+	if not character then return nil end
+	local tool = character:FindFirstChild("BasicFishingRod")
+	if tool and tool:IsA("Tool") then
+		return tool
+	end
+	return nil
+end
+
+local function addFishToInventory(player, fishData)
+	local inventory = player:FindFirstChild("FishInventory")
+	if not inventory then
+		inventory = Instance.new("Folder")
+		inventory.Name = "FishInventory"
+		inventory.Parent = player
+	end
+
+	local fishCount = inventory:FindFirstChild(fishData.name)
+	if not fishCount then
+		fishCount = Instance.new("IntValue")
+		fishCount.Name = fishData.name
+		fishCount.Value = 0
+		fishCount.Parent = inventory
+	end
+	fishCount.Value += 1
+
+	local leaderstats = player:FindFirstChild("leaderstats")
+	local totalFish = leaderstats and leaderstats:FindFirstChild("Fish")
+	local coins = leaderstats and leaderstats:FindFirstChild("Coins")
+	if totalFish then totalFish.Value += 1 end
+	if coins then coins.Value += fishData.price end
+
+	return totalFish and totalFish.Value or fishCount.Value, coins and coins.Value or 0
+end
+
+local function setupCharacter(player, character)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid then
+		humanoid.Died:Connect(function()
+			cancelFishing(player, "쓰러져서 낚시가 취소되었습니다.")
+		end)
+	end
+end
+
+local function setupPlayer(player)
+	local leaderstats = player:FindFirstChild("leaderstats")
+	if not leaderstats then
+		leaderstats = Instance.new("Folder")
+		leaderstats.Name = "leaderstats"
+		leaderstats.Parent = player
+	end
+
+	local fish = leaderstats:FindFirstChild("Fish") or Instance.new("IntValue")
 	fish.Name = "Fish"
-	fish.Value = 0
 	fish.Parent = leaderstats
+
+	local coins = leaderstats:FindFirstChild("Coins") or Instance.new("IntValue")
+	coins.Name = "Coins"
+	coins.Parent = leaderstats
+
 	giveRod(player)
 	giveBoat(player)
-	player.CharacterAdded:Connect(function()
+
+	player.CharacterAdded:Connect(function(character)
+		cancelFishing(player, "캐릭터가 다시 생성되어 낚시가 취소되었습니다.")
+		task.spawn(setupCharacter, player, character)
 		task.wait(0.5)
 		giveRod(player)
 		giveBoat(player)
 	end)
-end)
+
+	if player.Character then
+		task.spawn(setupCharacter, player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(setupPlayer, player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
+	cancelFishing(player)
 	if boats[player] then boats[player]:Destroy() end
 	boats[player] = nil
 	lastCast[player] = nil
+	fishingStates[player] = nil
 end)
 
-castRemote.OnServerEvent:Connect(function(player, targetPosition)
-	if typeof(targetPosition) ~= "Vector3" then return end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or (targetPosition - root.Position).Magnitude > 85 then return end
-	if targetPosition.Y > 8 or targetPosition.Y < -12 then return end
-	local now = os.clock()
-	if lastCast[player] and now - lastCast[player] < 5 then return end
-	lastCast[player] = now
-
-	local tool = character:FindFirstChild("BasicFishingRod")
-	if not tool then return end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then return end
-
-	task.delay(3, function()
-		if not player.Parent or not character.Parent then return end
-		local fishStat = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Fish")
-		if fishStat then
-			fishStat.Value += 1
-			castRemote:FireClient(player, "Caught", fishStat.Value)
+castRemote.OnServerEvent:Connect(function(player, action, targetPosition)
+	if action == "Cast" then
+		if typeof(targetPosition) ~= "Vector3" then return end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not root or not humanoid or humanoid.Health <= 0 then return end
+		if not getEquippedRod(player) then
+			castRemote:FireClient(player, "Error", "낚싯대를 먼저 장착하세요.")
+			return
 		end
-	end)
+		if fishingStates[player] then
+			castRemote:FireClient(player, "Error", "이미 낚시 중입니다.")
+			return
+		end
+
+		local flatOffset = Vector3.new(targetPosition.X - root.Position.X, 0, targetPosition.Z - root.Position.Z)
+		if flatOffset.Magnitude < 8 or flatOffset.Magnitude > 85 then
+			castRemote:FireClient(player, "Error", "8~85 스터드 안쪽 바다를 선택하세요.")
+			return
+		end
+		if targetPosition.Y < -12 or targetPosition.Y > 8 then
+			castRemote:FireClient(player, "Error", "바다 표면을 향해 낚싯줄을 던지세요.")
+			return
+		end
+
+		local now = os.clock()
+		if lastCast[player] and now - lastCast[player] < 2 then return end
+		lastCast[player] = now
+
+		local state = {
+			phase = "Waiting",
+			character = character,
+			target = targetPosition,
+			biteDeadline = 0,
+		}
+		fishingStates[player] = state
+		castRemote:FireClient(player, "CastStarted", targetPosition)
+		castRemote:FireClient(player, "Waiting")
+
+		local waitTime = fishingRandom:NextNumber(4, 8)
+		task.delay(waitTime, function()
+			if fishingStates[player] ~= state then return end
+			if not player.Parent or player.Character ~= character or not getEquippedRod(player) then
+				cancelFishing(player, "낚싯대를 놓아 낚시가 취소되었습니다.")
+				return
+			end
+
+			state.phase = "Bite"
+			state.biteDeadline = os.clock() + 3.5
+			castRemote:FireClient(player, "Bite", 3.5)
+
+			task.delay(3.5, function()
+				if fishingStates[player] ~= state or state.phase ~= "Bite" then return end
+				fishingStates[player] = nil
+				castRemote:FireClient(player, "Missed", "입질을 놓쳤습니다. 다시 시도하세요.")
+			end)
+		end)
+
+	elseif action == "Hook" then
+		local state = fishingStates[player]
+		if not state or state.phase ~= "Bite" then return end
+		if os.clock() > state.biteDeadline then
+			fishingStates[player] = nil
+			castRemote:FireClient(player, "Missed", "챔질이 늦었습니다.")
+			return
+		end
+		if player.Character ~= state.character or not getEquippedRod(player) then
+			cancelFishing(player, "낚싯대를 놓아 낚시가 취소되었습니다.")
+			return
+		end
+
+		fishingStates[player] = nil
+		local fishData = chooseFish()
+		local totalFish, totalCoins = addFishToInventory(player, fishData)
+		castRemote:FireClient(
+			player,
+			"Caught",
+			fishData.name,
+			fishData.rarity,
+			fishData.price,
+			totalFish,
+			totalCoins
+		)
+	end
 end)

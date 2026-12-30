@@ -78,28 +78,9 @@ local function fillIsland(island, islandIndex)
 	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
 	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		local BASE_Y = -28 -- 메인섬 기초를 중앙 모래 해저의 최하단에 맞춰 빈 수중 통로가 생기지 않게 합니다.
+		local BASE_Y = -88 -- 섬 아래를 깊게 채우고, 주변 해저 사면과 끊김 없이 연결합니다.
 		local MAIN_RADIUS = 108
 		local STEP = 4
-
-		-- 메인섬 아래의 수중 기반을 해저에서 위로 층층이 쌓습니다.
-		-- 아래층은 넓고 위층으로 갈수록 좁아지는 원형 모래층으로,
-		-- 평평한 해저와 메인섬 지형 사이에 수영 가능한 빈 공간이 남지 않게 합니다.
-		local foundationLayers = {
-			{y = -26, radius = 140},
-			{y = -22, radius = 136},
-			{y = -18, radius = 132},
-			{y = -14, radius = 128},
-			{y = -10, radius = 124},
-		}
-		for _, layer in ipairs(foundationLayers) do
-			Terrain:FillCylinder(
-				CFrame.new(island.x, layer.y, island.z),
-				STEP,
-				layer.radius,
-				Enum.Material.Sand
-			)
-		end
 
 		local function smoothStep(edge0, edge1, value)
 			local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
@@ -177,6 +158,29 @@ local function fillIsland(island, islandIndex)
 						CFrame.new(worldX, surfaceY - STEP * 0.5, worldZ),
 						Vector3.new(STEP, STEP, STEP),
 						topMaterial
+					)
+				end
+			end
+		end
+
+		-- 메인섬 해안에서 사방으로 멀어질수록 깊어지는 수중 대륙붕을 만듭니다.
+		-- 섬 밑면은 BASE_Y까지 연속해서 채우고, 반경 112~320 구간은
+		-- 수중 표면을 Y=-12에서 Y=-80까지 서서히 낮춰 섬 아래로 수영해 들어가는 길을 막습니다.
+		local SLOPE_START_RADIUS = 112
+		local SLOPE_END_RADIUS = 320
+		local SLOPE_OUTER_FLOOR_Y = -80
+		for x = -SLOPE_END_RADIUS, SLOPE_END_RADIUS, STEP do
+			for z = -SLOPE_END_RADIUS, SLOPE_END_RADIUS, STEP do
+				local distance = math.sqrt(x * x + z * z)
+				if distance >= SLOPE_START_RADIUS and distance <= SLOPE_END_RADIUS then
+					local alpha = (distance - SLOPE_START_RADIUS) / (SLOPE_END_RADIUS - SLOPE_START_RADIUS)
+					local easedAlpha = alpha * alpha * (3 - 2 * alpha)
+					local surfaceY = -12 + (SLOPE_OUTER_FLOOR_Y + 12) * easedAlpha
+					local columnHeight = math.max(STEP, surfaceY - BASE_Y)
+					Terrain:FillBlock(
+						CFrame.new(island.x + x, BASE_Y + columnHeight * 0.5, island.z + z),
+						Vector3.new(STEP, columnHeight, STEP),
+						Enum.Material.Sand
 					)
 				end
 			end

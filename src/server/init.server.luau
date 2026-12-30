@@ -4,6 +4,9 @@
 local Workspace = game:GetService("Workspace")
 local Terrain = Workspace.Terrain
 
+-- 최신 코드 동기화 확인용 고유 진단 로그
+print("[WORLD_BUILD_DIAG_20261230_A] 최신 메인섬 지형 진단 코드 실행됨")
+
 local OCEAN_SIZE = 16384 -- 섬 주변을 훨씬 넘어서는 넓은 바다 영역
 local CLEANUP_SIZE = 2048 -- 기존 생성 지형이 있던 중앙 구역만 정리
 local OCEAN_CENTER_Y = -4

@@ -78,7 +78,7 @@ local function fillIsland(island, islandIndex)
 	-- 메인섬은 좌표별 높이 함수(heightmap)로 생성합니다.
 	-- 4스터드 간격으로 표면 높이를 계산하고, 바닷속 기초부터 지형을 쌓아 네모난 받침을 없앱니다.
 	if island.name == "MainIsland" then
-		local BASE_Y = -160 -- 섬의 지하 기반을 깊게 내려 수중에서 섬 아래로 파고들 수 없게 합니다.
+		local BASE_Y = -28 -- 메인섬 기초를 중앙 모래 해저의 최하단에 맞춰 빈 수중 통로가 생기지 않게 합니다.
 		local MAIN_RADIUS = 108
 		local STEP = 4
 

@@ -82,6 +82,25 @@ local function fillIsland(island, islandIndex)
 		local MAIN_RADIUS = 108
 		local STEP = 4
 
+		-- 메인섬 아래의 수중 기반을 해저에서 위로 층층이 쌓습니다.
+		-- 아래층은 넓고 위층으로 갈수록 좁아지는 원형 모래층으로,
+		-- 평평한 해저와 메인섬 지형 사이에 수영 가능한 빈 공간이 남지 않게 합니다.
+		local foundationLayers = {
+			{y = -26, radius = 140},
+			{y = -22, radius = 136},
+			{y = -18, radius = 132},
+			{y = -14, radius = 128},
+			{y = -10, radius = 124},
+		}
+		for _, layer in ipairs(foundationLayers) do
+			Terrain:FillCylinder(
+				CFrame.new(island.x, layer.y, island.z),
+				STEP,
+				layer.radius,
+				Enum.Material.Sand
+			)
+		end
+
 		local function smoothStep(edge0, edge1, value)
 			local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
 			return t * t * (3 - 2 * t)

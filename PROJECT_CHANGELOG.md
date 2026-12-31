@@ -657,3 +657,24 @@
   - Studio에서 낚싯대를 장착해 1인칭/3인칭에서 손잡이와 릴이 자연스럽게 보이는지 확인.
   - 부품이 손이나 캐릭터 몸에 파고들면 Tool.Grip 및 장식 위치를 보정.
   - 이후 원하면 Meshy/Blender로 실제 곡선형 낚싯대 모델을 제작해 교체.
+
+
+
+### 35. Meshy 낚싯대 모델을 플레이어 Tool에 연결
+
+- 작업일: 2026-12-31
+- 목표: 코드로 조립하던 임시 낚싯대 외형 대신 사용자가 Roblox Studio에 가져온 Meshy 3D 모델을 실제 낚싯대 Tool로 장착.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - `ServerStorage/FishingRodAsset` 모델을 플레이어별 `BasicFishingRod` Tool에 복제하도록 변경.
+  - 모델 내부 BasePart를 비충돌·비고정·질량 없음으로 설정하고 투명 Handle에 WeldConstraint로 연결.
+  - 모델의 바운딩 박스를 기준으로 중심을 원점으로 이동하고 가장 긴 축이 세로가 되도록 기본 회전 보정.
+  - Meshy 에셋이 없거나 내부에 BasePart가 없을 경우 서버 Output에 경고를 남기고 임시 기본 Handle로 대체.
+  - 기존 낚싯대 Tool 이름, CastFishingLine 입력, 낚싯줄 생성, 입질/챔질, 18초 힘겨루기 미니게임 및 보상 로직은 유지.
+- Git 커밋 SHA: 서버 코드 `6b9ad3d87a419d4fb8b9d8e6c3c78f6d3703a6be`; 변경 이력은 후속 커밋.
+- 테스트 상태: GitHub 코드 반영 예정. Roblox Studio 실행 테스트 미실행. 실제 Meshy 모델의 방향, 손잡이 위치, 캐릭터 손과의 정렬은 플레이 테스트 후 Grip/모델 오프셋 조정 필요.
+- 남은 작업:
+  - Studio에서 `ServerStorage/FishingRodAsset` 이름과 위치 확인.
+  - `git pull origin main` 후 Rojo 동기화 및 Stop → Play.
+  - Backpack에서 낚싯대를 장착해 Meshy 모델이 표시되는지 확인.
+  - 모델이 옆으로 눕거나 손잡이 위치가 맞지 않으면 실제 모델 축/구조에 맞춰 보정.

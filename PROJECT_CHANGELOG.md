@@ -769,3 +769,18 @@
 - 변경 이력 커밋 SHA: 작업 후 기록.
 - 테스트 상태: GitHub 반영 후 재조회 예정. Roblox Studio 실제 장착 테스트는 아직 미실행.
 - 남은 작업: 로컬에서 `git pull origin main` 후 Studio Stop → Play로 X축 180도 회전 결과를 확인.
+
+
+### 42. Meshy 낚싯대 X축 추가 180도 회전
+
+- 작업일: 2027-01-01
+- 목표: 직전 X축 180도 회전 상태에서 다시 X축으로 180도 추가 회전.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - `tool.Grip`의 X축 회전값을 125도에서 305도로 변경(기존 -55도와 동일한 최종 방향).
+  - Y축 0도, Z축 90도 및 위치 오프셋 (0, -0.72, -0.35)는 유지.
+  - 모델 자동 정렬, 크기, 낚시 로직은 변경하지 않음.
+- 서버 코드 커밋 SHA: `db389155e110d01322c5defb3f6f062e6a150404`
+- 변경 이력 커밋 SHA: 작업 후 기록.
+- 테스트 상태: GitHub 반영 후 재조회 예정. Roblox Studio 실제 장착 테스트는 미실행.
+- 남은 작업: 로컬에서 `git pull origin main` 후 Studio Stop → Play로 방향 확인.

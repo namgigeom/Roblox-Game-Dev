@@ -754,3 +754,18 @@
 - Git 커밋 SHA: 서버 코드 `df77fcfe819a6055d87f0b97aeb9e0722669850e`; 변경 이력은 별도 커밋으로 기록.
 - 테스트 상태: GitHub 서버 코드 반영 완료. Roblox Studio 실제 장착 테스트는 아직 미실행.
 - 남은 작업: Studio에서 `git pull origin main` 후 Stop → Play로 뒤집힘이 해소됐는지 먼저 확인.
+
+
+### 41. Meshy 낚싯대 X축 180도 회전 조정
+
+- 작업일: 2027-01-01
+- 목표: 사용자가 지정한 대로 현재 낚싯대 장착 상태에서 X축 방향으로 180도 회전.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - `tool.Grip`의 X축 회전값을 기존 -55도에서 125도로 변경해 X축 기준 180도를 추가.
+  - Y축 회전 0도, Z축 회전 90도 및 위치 오프셋 (0, -0.72, -0.35)는 유지.
+  - 모델 자동 정렬, 크기, 낚시 로직은 변경하지 않음.
+- 서버 코드 커밋 SHA: `a98d29815e8a412797e92c0132a179f997926988`
+- 변경 이력 커밋 SHA: 작업 후 기록.
+- 테스트 상태: GitHub 반영 후 재조회 예정. Roblox Studio 실제 장착 테스트는 아직 미실행.
+- 남은 작업: 로컬에서 `git pull origin main` 후 Studio Stop → Play로 X축 180도 회전 결과를 확인.

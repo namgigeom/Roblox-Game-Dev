@@ -723,3 +723,19 @@
 - 커밋 SHA: 서버 코드 `23fba35dc9bdc7e47d8c026f5ec9f09c8dbc585e`.
 - 테스트 상태: GitHub 반영 및 재조회 확인. Roblox Studio 실제 장착 테스트는 미실행.
 - 남은 작업: `git pull origin main` 후 Studio Stop → Play로 방향 확인.
+
+
+
+### 39. Meshy 낚싯대 180도 앞구르기 회전 및 전방 위치 조정
+
+- 작업일: 2027-01-01
+- 목표: 현재 장착 각도에서 낚싯대를 앞구르기하듯 180도 추가 회전하고, 손 위치가 드러나도록 살짝 전방으로 이동.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - Tool.Grip의 X축 각도를 -55도에서 125도로 변경해 앞구르기 방향 180도 회전을 추가.
+  - Z축 90도 회전은 유지.
+  - 전방 오프셋을 Z=-0.18에서 Z=-0.35로 소폭 이동.
+  - Meshy 모델 자동 정렬, 크기, 낚시 로직은 변경하지 않음.
+- Git 커밋 SHA: 서버 코드 `2344e556fd393e1fea33ce6eacc984e68828cf2a`; 변경 이력은 별도 커밋으로 기록.
+- 테스트 상태: GitHub 서버 코드 반영 완료. Roblox Studio 실제 장착 테스트는 아직 미실행.
+- 남은 작업: Studio에서 `git pull origin main` 후 Stop → Play로 손잡이 위치와 낚싯대 방향을 확인하고, 필요하면 Grip 각도/전방 오프셋을 미세 조정.

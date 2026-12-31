@@ -266,35 +266,48 @@ local function giveRod(player)
 		return part
 	end
 
+	-- 열대 바다 테마의 코르크 그립과 청록색 실 감김.
 	rodPart("CorkHandle", Vector3.new(0.34, 1.0, 0.34), Vector3.new(0, -1.55, 0),
-		Color3.fromRGB(177, 135, 87), Enum.Material.Wood)
-	for index = 1, 5 do
-		rodPart("GripWrap", Vector3.new(0.37, 0.055, 0.37), Vector3.new(0, -1.95 + index * 0.16, 0),
-			Color3.fromRGB(91, 57, 34), Enum.Material.Fabric)
+		Color3.fromRGB(190, 151, 101), Enum.Material.Wood)
+	for index = 1, 7 do
+		rodPart("GripWrap", Vector3.new(0.37, 0.045, 0.37), Vector3.new(0, -2.02 + index * 0.135, 0),
+			index % 2 == 0 and Color3.fromRGB(24, 91, 87) or Color3.fromRGB(49, 57, 51), Enum.Material.Fabric)
 	end
-
-	rodPart("ReelMount", Vector3.new(0.12, 0.65, 0.12), Vector3.new(0.18, -0.55, 0),
-		Color3.fromRGB(72, 75, 73), Enum.Material.Metal)
-	rodPart("ReelSpool", Vector3.new(0.72, 0.28, 0.72), Vector3.new(0.40, -0.62, 0),
-		Color3.fromRGB(49, 58, 61), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodPart("ReelSideCap", Vector3.new(0.34, 0.12, 0.34), Vector3.new(0.78, -0.62, 0),
-		Color3.fromRGB(190, 151, 88), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodPart("ReelCrank", Vector3.new(0.10, 0.48, 0.10), Vector3.new(0.83, -0.91, 0),
-		Color3.fromRGB(75, 76, 73), Enum.Material.Metal)
-	rodPart("ReelKnob", Vector3.new(0.20, 0.22, 0.20), Vector3.new(0.83, -1.17, 0),
-		Color3.fromRGB(123, 81, 46), Enum.Material.Wood, Enum.PartType.Ball)
-
+	-- 손잡이 끝의 황동 장식 링과 릴 시트.
+	for _, y in ipairs({-2.12, -1.02, -0.88}) do
+		rodPart("BrassGripCollar", Vector3.new(0.39, 0.075, 0.39), Vector3.new(0, y, 0),
+			Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+	end
+	rodPart("ReelMount", Vector3.new(0.14, 0.72, 0.14), Vector3.new(0.18, -0.48, 0),
+		Color3.fromRGB(54, 67, 65), Enum.Material.Metal)
+	rodPart("ReelBody", Vector3.new(0.56, 0.42, 0.48), Vector3.new(0.39, -0.58, 0),
+		Color3.fromRGB(31, 83, 79), Enum.Material.Metal, Enum.PartType.Ball)
+	rodPart("ReelSpool", Vector3.new(0.76, 0.24, 0.76), Vector3.new(0.48, -0.58, 0),
+		Color3.fromRGB(49, 58, 59), Enum.Material.Metal, Enum.PartType.Cylinder)
+	rodPart("ReelSpoolLip", Vector3.new(0.81, 0.075, 0.81), Vector3.new(0.48, -0.58, 0),
+		Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder)
+	rodPart("ReelSideCap", Vector3.new(0.28, 0.14, 0.28), Vector3.new(0.88, -0.58, 0),
+		Color3.fromRGB(210, 176, 105), Enum.Material.Metal, Enum.PartType.Cylinder)
+	rodPart("ReelCrankArm", Vector3.new(0.10, 0.42, 0.10), Vector3.new(0.91, -0.88, 0),
+		Color3.fromRGB(178, 180, 165), Enum.Material.Metal)
+	rodPart("ReelKnob", Vector3.new(0.22, 0.25, 0.22), Vector3.new(0.91, -1.12, 0),
+		Color3.fromRGB(190, 151, 101), Enum.Material.Wood, Enum.PartType.Ball)
+	-- 낚싯대의 마디마다 황동 연결부를 넣어 수제품 느낌을 강조.
 	for index = 1, 3 do
-		local y = 0.85 + index * 0.72
-		local thickness = 0.13 - index * 0.025
+		local y = 0.78 + index * 0.72
+		local thickness = 0.15 - index * 0.027
 		rodPart("TaperedRodSection", Vector3.new(thickness, 1.05, thickness), Vector3.new(0, y, 0),
-			index == 1 and Color3.fromRGB(139, 94, 51) or Color3.fromRGB(165, 119, 70),
+			index == 1 and Color3.fromRGB(117, 76, 43) or Color3.fromRGB(153, 111, 67),
 			Enum.Material.Wood, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-		rodPart("LineGuide", Vector3.new(0.12, 0.12, 0.12), Vector3.new(0.10, y + 0.50, 0),
-			Color3.fromRGB(198, 179, 139), Enum.Material.Metal, Enum.PartType.Ball)
+		rodPart("BrassFerrule", Vector3.new(thickness + 0.035, 0.09, thickness + 0.035), Vector3.new(0, y - 0.49, 0),
+			Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+		rodPart("LineGuide", Vector3.new(0.15, 0.15, 0.15), Vector3.new(0.10, y + 0.50, 0),
+			Color3.fromRGB(205, 190, 151), Enum.Material.Metal, Enum.PartType.Ball)
 	end
-	rodPart("RodTip", Vector3.new(0.06, 0.70, 0.06), Vector3.new(0, 2.55, 0),
-		Color3.fromRGB(196, 160, 105), Enum.Material.Wood, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+	rodPart("RodTip", Vector3.new(0.055, 0.72, 0.055), Vector3.new(0, 2.58, 0),
+		Color3.fromRGB(207, 171, 112), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+	rodPart("TipGuide", Vector3.new(0.13, 0.13, 0.13), Vector3.new(0.08, 2.94, 0),
+		Color3.fromRGB(218, 198, 155), Enum.Material.Metal, Enum.PartType.Ball)
 	tool.Parent = backpack
 end
 

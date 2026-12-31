@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local ServerStorage = game:GetService("ServerStorage")
 
 local remoteFolder = ReplicatedStorage:FindFirstChild("FishingRemotes") or Instance.new("Folder")
 remoteFolder.Name = "FishingRemotes"
@@ -225,6 +226,7 @@ end
 local function giveRod(player)
 	local backpack = player:WaitForChild("Backpack")
 	if backpack:FindFirstChild("BasicFishingRod") or (player.Character and player.Character:FindFirstChild("BasicFishingRod")) then return end
+
 	local tool = Instance.new("Tool")
 	tool.Name = "BasicFishingRod"
 	tool.ToolTip = "바다를 향해 클릭해 낚싯줄을 던지세요."
@@ -232,82 +234,76 @@ local function giveRod(player)
 	tool.CanBeDropped = false
 	tool.Grip = CFrame.new(0, -1.25, 0) * CFrame.Angles(math.rad(-8), 0, 0)
 
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.18, 4.6, 0.18)
-	handle.Color = Color3.fromRGB(119, 78, 43)
-	handle.Material = Enum.Material.Wood
-	handle.CanCollide = false
-	handle.Massless = true
-	handle.TopSurface = Enum.SurfaceType.Smooth
-	handle.BottomSurface = Enum.SurfaceType.Smooth
-	handle.Parent = tool
+	-- Meshy에서 가져온 모델을 ServerStorage/FishingRodAsset에서 복제합니다.
+	local sourceAsset = ServerStorage:FindFirstChild("FishingRodAsset")
+	local rodModel = sourceAsset and sourceAsset:IsA("Model") and sourceAsset:Clone() or nil
 
-	local function rodPart(name, size, offset, color, material, shape, rotation)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Size = size
-		part.Color = color
-		part.Material = material
-		part.Shape = shape or Enum.PartType.Block
-		part.CFrame = handle.CFrame * CFrame.new(offset) * (rotation or CFrame.new())
-		part.Anchored = false
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.Massless = true
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.Parent = tool
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = handle
-		weld.Part1 = part
-		weld.Parent = handle
-		return part
+	if rodModel then
+		local parts = {}
+		for _, descendant in ipairs(rodModel:GetDescendants()) do
+			if descendant:IsA("BasePart") then
+				table.insert(parts, descendant)
+			end
+		end
+
+		if #parts > 0 then
+			-- 가져온 모델의 중심을 원점으로 옮기고, 긴 축이 X/Z인 경우 세로(Y)로 돌립니다.
+			local originalPivot = rodModel:GetPivot()
+			local boundsCFrame, boundsSize = rodModel:GetBoundingBox()
+			local rotation = CFrame.new()
+			if boundsSize.X >= boundsSize.Y and boundsSize.X >= boundsSize.Z then
+				rotation = CFrame.Angles(0, 0, math.rad(90))
+			elseif boundsSize.Z >= boundsSize.Y and boundsSize.Z >= boundsSize.X then
+				rotation = CFrame.Angles(math.rad(90), 0, 0)
+			end
+			rodModel:PivotTo(CFrame.new(-boundsCFrame.Position) * rotation * originalPivot)
+
+			local handle = Instance.new("Part")
+			handle.Name = "Handle"
+			handle.Size = Vector3.new(0.2, 0.2, 0.2)
+			handle.Transparency = 1
+			handle.CanCollide = false
+			handle.CanTouch = false
+			handle.CanQuery = false
+			handle.Massless = true
+			handle.Anchored = false
+			handle.CFrame = CFrame.new()
+			handle.Parent = tool
+
+			rodModel.Name = "MeshyFishingRod"
+			rodModel.Parent = tool
+			for _, descendant in ipairs(rodModel:GetDescendants()) do
+				if descendant:IsA("BasePart") then
+					descendant.Anchored = false
+					descendant.CanCollide = false
+					descendant.CanTouch = false
+					descendant.CanQuery = false
+					descendant.Massless = true
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = handle
+					weld.Part1 = descendant
+					weld.Parent = handle
+				end
+			end
+		else
+			warn("[FishingRod] ServerStorage/FishingRodAsset 안에 BasePart가 없습니다. 기본 낚싯대로 대체합니다.")
+			rodModel:Destroy()
+			rodModel = nil
+		end
 	end
 
-	-- 열대 바다 테마의 코르크 그립과 청록색 실 감김.
-	rodPart("CorkHandle", Vector3.new(0.34, 1.0, 0.34), Vector3.new(0, -1.55, 0),
-		Color3.fromRGB(190, 151, 101), Enum.Material.Wood)
-	for index = 1, 7 do
-		rodPart("GripWrap", Vector3.new(0.37, 0.045, 0.37), Vector3.new(0, -2.02 + index * 0.135, 0),
-			index % 2 == 0 and Color3.fromRGB(24, 91, 87) or Color3.fromRGB(49, 57, 51), Enum.Material.Fabric)
+	if not rodModel then
+		warn("[FishingRod] Meshy 모델을 찾지 못했거나 비어 있어 임시 Handle을 지급합니다. ServerStorage/FishingRodAsset 이름을 확인하세요.")
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Size = Vector3.new(0.18, 4.6, 0.18)
+		handle.Color = Color3.fromRGB(119, 78, 43)
+		handle.Material = Enum.Material.Wood
+		handle.CanCollide = false
+		handle.Massless = true
+		handle.Parent = tool
 	end
-	-- 손잡이 끝의 황동 장식 링과 릴 시트.
-	for _, y in ipairs({-2.12, -1.02, -0.88}) do
-		rodPart("BrassGripCollar", Vector3.new(0.39, 0.075, 0.39), Vector3.new(0, y, 0),
-			Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-	end
-	rodPart("ReelMount", Vector3.new(0.14, 0.72, 0.14), Vector3.new(0.18, -0.48, 0),
-		Color3.fromRGB(54, 67, 65), Enum.Material.Metal)
-	rodPart("ReelBody", Vector3.new(0.56, 0.42, 0.48), Vector3.new(0.39, -0.58, 0),
-		Color3.fromRGB(31, 83, 79), Enum.Material.Metal, Enum.PartType.Ball)
-	rodPart("ReelSpool", Vector3.new(0.76, 0.24, 0.76), Vector3.new(0.48, -0.58, 0),
-		Color3.fromRGB(49, 58, 59), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodPart("ReelSpoolLip", Vector3.new(0.81, 0.075, 0.81), Vector3.new(0.48, -0.58, 0),
-		Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodPart("ReelSideCap", Vector3.new(0.28, 0.14, 0.28), Vector3.new(0.88, -0.58, 0),
-		Color3.fromRGB(210, 176, 105), Enum.Material.Metal, Enum.PartType.Cylinder)
-	rodPart("ReelCrankArm", Vector3.new(0.10, 0.42, 0.10), Vector3.new(0.91, -0.88, 0),
-		Color3.fromRGB(178, 180, 165), Enum.Material.Metal)
-	rodPart("ReelKnob", Vector3.new(0.22, 0.25, 0.22), Vector3.new(0.91, -1.12, 0),
-		Color3.fromRGB(190, 151, 101), Enum.Material.Wood, Enum.PartType.Ball)
-	-- 낚싯대의 마디마다 황동 연결부를 넣어 수제품 느낌을 강조.
-	for index = 1, 3 do
-		local y = 0.78 + index * 0.72
-		local thickness = 0.15 - index * 0.027
-		rodPart("TaperedRodSection", Vector3.new(thickness, 1.05, thickness), Vector3.new(0, y, 0),
-			index == 1 and Color3.fromRGB(117, 76, 43) or Color3.fromRGB(153, 111, 67),
-			Enum.Material.Wood, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-		rodPart("BrassFerrule", Vector3.new(thickness + 0.035, 0.09, thickness + 0.035), Vector3.new(0, y - 0.49, 0),
-			Color3.fromRGB(190, 151, 79), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-		rodPart("LineGuide", Vector3.new(0.15, 0.15, 0.15), Vector3.new(0.10, y + 0.50, 0),
-			Color3.fromRGB(205, 190, 151), Enum.Material.Metal, Enum.PartType.Ball)
-	end
-	rodPart("RodTip", Vector3.new(0.055, 0.72, 0.055), Vector3.new(0, 2.58, 0),
-		Color3.fromRGB(207, 171, 112), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-	rodPart("TipGuide", Vector3.new(0.13, 0.13, 0.13), Vector3.new(0.08, 2.94, 0),
-		Color3.fromRGB(218, 198, 155), Enum.Material.Metal, Enum.PartType.Ball)
+
 	tool.Parent = backpack
 end
 

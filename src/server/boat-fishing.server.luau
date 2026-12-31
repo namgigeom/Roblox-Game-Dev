@@ -232,9 +232,9 @@ local function giveRod(player)
 	tool.ToolTip = "바다를 향해 클릭해 낚싯줄을 던지세요."
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
-	tool.Grip = CFrame.new(0, -1.25, 0) * CFrame.Angles(math.rad(-8), 0, 0)
+	-- 손잡이가 손에 오도록 Grip 위치를 조정합니다. 실제 장착 후 미세 조정 가능합니다.
+	tool.Grip = CFrame.new(0, -0.85, -0.15) * CFrame.Angles(math.rad(-8), 0, math.rad(90))
 
-	-- Meshy에서 가져온 모델을 ServerStorage/FishingRodAsset에서 복제합니다.
 	local sourceAsset = ServerStorage:FindFirstChild("FishingRodAsset")
 	local rodModel = sourceAsset and sourceAsset:IsA("Model") and sourceAsset:Clone() or nil
 
@@ -247,8 +247,15 @@ local function giveRod(player)
 		end
 
 		if #parts > 0 then
-			-- 가져온 모델의 중심을 원점으로 옮기고, 긴 축이 X/Z인 경우 세로(Y)로 돌립니다.
-			local originalPivot = rodModel:GetPivot()
+			-- Meshy 원본 크기가 Roblox 스터드보다 클 수 있으므로 전체 길이를 약 4.5 스터드로 제한합니다.
+			local _, originalSize = rodModel:GetBoundingBox()
+			local longest = math.max(originalSize.X, originalSize.Y, originalSize.Z)
+			if longest > 0 then
+				local scale = math.clamp(4.5 / longest, 0.001, 1)
+				rodModel:ScaleTo(scale)
+			end
+
+			-- 모델의 긴 축을 세로(Y)로 맞춘 뒤, 손잡이 끝이 Handle 원점에 오도록 이동합니다.
 			local boundsCFrame, boundsSize = rodModel:GetBoundingBox()
 			local rotation = CFrame.new()
 			if boundsSize.X >= boundsSize.Y and boundsSize.X >= boundsSize.Z then
@@ -256,11 +263,16 @@ local function giveRod(player)
 			elseif boundsSize.Z >= boundsSize.Y and boundsSize.Z >= boundsSize.X then
 				rotation = CFrame.Angles(math.rad(90), 0, 0)
 			end
-			rodModel:PivotTo(CFrame.new(-boundsCFrame.Position) * rotation * originalPivot)
+			local pivot = rodModel:GetPivot()
+			rodModel:PivotTo(CFrame.new(-boundsCFrame.Position) * rotation * pivot)
+
+			local rotatedBounds, rotatedSize = rodModel:GetBoundingBox()
+			-- 막대의 아래쪽 끝(손잡이 쪽)을 Handle 원점에 배치합니다.
+			rodModel:PivotTo(CFrame.new(0, rotatedSize.Y * 0.5, 0) * CFrame.new(-rotatedBounds.Position) * rodModel:GetPivot())
 
 			local handle = Instance.new("Part")
 			handle.Name = "Handle"
-			handle.Size = Vector3.new(0.2, 0.2, 0.2)
+			handle.Size = Vector3.new(0.22, 0.22, 0.22)
 			handle.Transparency = 1
 			handle.CanCollide = false
 			handle.CanTouch = false
@@ -286,17 +298,17 @@ local function giveRod(player)
 				end
 			end
 		else
-			warn("[FishingRod] ServerStorage/FishingRodAsset 안에 BasePart가 없습니다. 기본 낚싯대로 대체합니다.")
+			warn("[FishingRod] FishingRodAsset 모델에 BasePart가 없습니다. 기본 낚싯대로 대체합니다.")
 			rodModel:Destroy()
 			rodModel = nil
 		end
 	end
 
 	if not rodModel then
-		warn("[FishingRod] Meshy 모델을 찾지 못했거나 비어 있어 임시 Handle을 지급합니다. ServerStorage/FishingRodAsset 이름을 확인하세요.")
+		warn("[FishingRod] FishingRodAsset을 찾지 못했거나 비어 있어 임시 Handle을 지급합니다.")
 		local handle = Instance.new("Part")
 		handle.Name = "Handle"
-		handle.Size = Vector3.new(0.18, 4.6, 0.18)
+		handle.Size = Vector3.new(0.18, 4.5, 0.18)
 		handle.Color = Color3.fromRGB(119, 78, 43)
 		handle.Material = Enum.Material.Wood
 		handle.CanCollide = false

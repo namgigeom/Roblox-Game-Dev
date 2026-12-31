@@ -233,7 +233,7 @@ local function giveRod(player)
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
 	-- 손잡이를 오른손 가까이에 두고, 낚싯대가 몸 앞쪽으로 자연스럽게 비스듬히 뻗도록 합니다.
-	tool.Grip = CFrame.new(0, -0.72, -0.18) * CFrame.Angles(math.rad(-55), 0, math.rad(90))
+	tool.Grip = CFrame.new(0, -0.72, -0.35) * CFrame.Angles(math.rad(125), 0, math.rad(90))
 
 	local sourceAsset = ServerStorage:FindFirstChild("FishingRodAsset")
 	local rodModel = sourceAsset and sourceAsset:IsA("Model") and sourceAsset:Clone() or nil

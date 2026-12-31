@@ -232,8 +232,8 @@ local function giveRod(player)
 	tool.ToolTip = "바다를 향해 클릭해 낚싯줄을 던지세요."
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
-	-- 손잡이가 손에 오도록 Grip 위치를 조정합니다. 실제 장착 후 미세 조정 가능합니다.
-	tool.Grip = CFrame.new(0, -0.85, -0.15) * CFrame.Angles(math.rad(-8), 0, math.rad(90))
+	-- 손잡이를 오른손 가까이에 두고, 낚싯대가 몸 앞쪽으로 자연스럽게 비스듬히 뻗도록 합니다.
+	tool.Grip = CFrame.new(0, -0.72, -0.18) * CFrame.Angles(math.rad(-55), 0, 0)
 
 	local sourceAsset = ServerStorage:FindFirstChild("FishingRodAsset")
 	local rodModel = sourceAsset and sourceAsset:IsA("Model") and sourceAsset:Clone() or nil
@@ -269,6 +269,9 @@ local function giveRod(player)
 			local rotatedBounds, rotatedSize = rodModel:GetBoundingBox()
 			-- 막대의 아래쪽 끝(손잡이 쪽)을 Handle 원점에 배치합니다.
 			rodModel:PivotTo(CFrame.new(0, rotatedSize.Y * 0.5, 0) * CFrame.new(-rotatedBounds.Position) * rodModel:GetPivot())
+			-- 기존 자동 정렬에서 낚싯줄이 나오는 팁 쪽을 잡는 현상을 반전합니다.
+			-- 길이축(Y)을 기준으로 180도 뒤집어 손잡이 쪽 끝이 Handle 원점에 오게 합니다.
+			rodModel:PivotTo(CFrame.Angles(0, 0, math.rad(180)) * rodModel:GetPivot())
 
 			local handle = Instance.new("Part")
 			handle.Name = "Handle"

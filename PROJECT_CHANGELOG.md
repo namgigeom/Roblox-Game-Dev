@@ -712,3 +712,14 @@
 - 커밋 SHA: 서버 코드 커밋은 바로 다음 변경 이력 업데이트 커밋에서 기록.
 - 테스트 상태: GitHub 반영 및 재조회 확인. Roblox Studio 실제 장착 테스트는 아직 미실행이므로 모델의 실제 손잡이 끝과 전방 방향은 Play에서 확인 필요.
 - 남은 작업: `git pull origin main` 후 Studio에서 Stop → Play하여 손잡이를 잡는지와 낚싯대가 앞쪽으로 자연스럽게 기울어지는지 확인. 필요하면 Grip 오프셋/각도를 미세 조정.
+
+
+### 38. 낚싯대 장착 방향 90도 회전 보정
+
+- 작업일: 2027-01-01
+- 목표: 직전 장착 각도 변경 후 낚싯대가 옆으로 돌아간 방향을 다시 90도 회전해 방향을 보정.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용: Tool.Grip에 Z축 90도 회전을 추가하고 기존 X축 -55도 기울기와 손 위치 오프셋은 유지. 낚싯대 모델 크기/낚시 로직은 변경하지 않음.
+- 커밋 SHA: 서버 코드 `23fba35dc9bdc7e47d8c026f5ec9f09c8dbc585e`.
+- 테스트 상태: GitHub 반영 및 재조회 확인. Roblox Studio 실제 장착 테스트는 미실행.
+- 남은 작업: `git pull origin main` 후 Studio Stop → Play로 방향 확인.

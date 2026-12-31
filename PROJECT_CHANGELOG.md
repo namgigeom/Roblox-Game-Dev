@@ -739,3 +739,18 @@
 - Git 커밋 SHA: 서버 코드 `2344e556fd393e1fea33ce6eacc984e68828cf2a`; 변경 이력은 별도 커밋으로 기록.
 - 테스트 상태: GitHub 서버 코드 반영 완료. Roblox Studio 실제 장착 테스트는 아직 미실행.
 - 남은 작업: Studio에서 `git pull origin main` 후 Stop → Play로 손잡이 위치와 낚싯대 방향을 확인하고, 필요하면 Grip 각도/전방 오프셋을 미세 조정.
+
+
+
+### 40. Meshy 낚싯대 뒤집힘 수정
+
+- 작업일: 2027-01-01
+- 목표: 직전 180도 회전 추가 후 낚싯대가 뒤집혀 보이는 문제를 우선 해결.
+- 수정 파일: `src/server/boat-fishing.server.luau`, `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - X축 Grip 회전을 125도에서 -55도로 되돌려 추가 180도 회전을 취소.
+  - Z축 90도 회전과 전방 오프셋 Z=-0.35는 유지.
+  - 모델 자동 정렬과 낚시 로직은 변경하지 않음.
+- Git 커밋 SHA: 서버 코드 `df77fcfe819a6055d87f0b97aeb9e0722669850e`; 변경 이력은 별도 커밋으로 기록.
+- 테스트 상태: GitHub 서버 코드 반영 완료. Roblox Studio 실제 장착 테스트는 아직 미실행.
+- 남은 작업: Studio에서 `git pull origin main` 후 Stop → Play로 뒤집힘이 해소됐는지 먼저 확인.

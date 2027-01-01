@@ -784,3 +784,32 @@
 - 변경 이력 커밋 SHA: 작업 후 기록.
 - 테스트 상태: GitHub 반영 후 재조회 예정. Roblox Studio 실제 장착 테스트는 미실행.
 - 남은 작업: 로컬에서 `git pull origin main` 후 Studio Stop → Play로 방향 확인.
+
+
+
+### 43. 열대 에메랄드 바다 색감·파도·조명 업그레이드
+
+- 작업일: 2027-01-01
+- 목표: 기존 커스텀 Gerstner 바다를 유지하면서 과하게 밝고 거친 인상을 줄이고, 얕은 옥색에서 깊은 청록색으로 이어지는 자연스러운 열대 바다와 부드러운 환경광을 강화.
+- 수정 파일:
+  - `src/client/ocean.client.luau`
+  - `src/server/subsurface-look.server.luau`
+  - `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - 커스텀 EditableMesh 바다의 얕은 색상을 RGB(72, 184, 169), 깊은 바다 색상을 RGB(13, 57, 86)으로 조정.
+  - 수면 투명도를 0.10, 반사도를 0.38로 조정해 표면 반사를 조금 강화.
+  - 4개 Gerstner 파도의 진폭과 속도/steepness를 완화해 기존 입체감은 유지하면서 과도한 출렁임을 감소.
+  - Lighting의 환경 확산광 0.7, 반사광 0.9로 조정.
+  - 기존 Atmosphere가 있으면 재사용하고, 없으면 생성. Density 0.22, Offset 0.1, Color RGB(190,225,225), Decay RGB(80,155,170), Glare 0.15, Haze 1.1 적용.
+  - 기존 SubsurfaceLookColor 보정값을 Brightness 0.01, Contrast 0.08, Saturation 0.04, TintColor RGB(245,255,250)로 조정.
+  - Terrain Water 및 서버 지형, 섬/보트/낚시 시스템은 변경하지 않음. 기존 해안 포말/얕은 물빛 패치 생성 로직도 유지.
+- Git 커밋 SHA:
+  - 커스텀 바다: `5b9c632d7cfae15c75d5bfc7ed41ed71428e6605`
+  - 조명/Atmosphere: `eaeba8e308e714f77a581171721e7243fe851916`
+  - 변경 이력: 작업 후 기록
+- 테스트 상태: GitHub 소스 반영 완료. Roblox Studio Play 테스트는 아직 하지 않았으므로 색감, 반사, 파도 강도 및 시간대 전환과의 조화는 미검증.
+- 남은 작업:
+  - 로컬에서 `git pull origin main` 후 Studio Stop → Play.
+  - 낮 시간대에 해안의 얕은 옥색과 먼바다 청록색 경계가 자연스러운지 확인.
+  - 파도 높이가 보트 이동/낚시 화면에 과하지 않은지 확인하고 필요하면 진폭을 미세 조정.
+  - 모바일 기기/에뮬레이터에서 EditableMesh와 기존 포말·카우스틱스 렌더링 성능 확인.

@@ -140,6 +140,21 @@ local waves = {
 	{direction = Vector2.new(0.82, -0.48).Unit, amplitude = 0.42, wavelength = 58, speed = 1.18, steepness = 0.14, phase = 5.2},
 }
 
+-- 낮은 높이의 보조 파도들을 서로 다른 방향/주기/위상으로 섞어 반복감이 적은 물결을 만듭니다.
+-- 고정 시드로 모든 클라이언트에서 같은 패턴을 사용해 멀티플레이 화면 차이를 줄입니다.
+local waveRandom = Random.new(271828)
+for index = 1, 5 do
+	local angle = waveRandom:NextNumber(0, math.pi * 2)
+	table.insert(waves, {
+		direction = Vector2.new(math.cos(angle), math.sin(angle)),
+		amplitude = waveRandom:NextNumber(0.22, 0.48),
+		wavelength = waveRandom:NextNumber(88, 142),
+		speed = waveRandom:NextNumber(0.72, 1.22),
+		steepness = waveRandom:NextNumber(0.10, 0.19),
+		phase = waveRandom:NextNumber(0, math.pi * 2),
+	})
+end
+
 local function getWavePosition(basePosition, timeNow, centerX, centerZ)
 	local x = basePosition.X + centerX
 	local z = basePosition.Z + centerZ
@@ -197,7 +212,8 @@ local foamFolder = Instance.new("Folder")
 foamFolder.Name = "LocalOceanFoam"
 foamFolder.Parent = Workspace
 local foamPieces = {}
-for index = 1, 28 do
+local foamRandom = Random.new(314159)
+for index = 1, 42 do
 	local foam = Instance.new("Part")
 	foam.Name = "WaveFoam"
 	foam.Shape = Enum.PartType.Cylinder
@@ -258,20 +274,28 @@ local function updateCaustics(timeNow)
 	end
 end
 
+local foamSamples = {}
+for index = 1, #foamPieces do
+	local angle = foamRandom:NextNumber(0, math.pi * 2)
+	local radius = math.sqrt(foamRandom:NextNumber(0.08, 1)) * 760
+	foamSamples[index] = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+end
+
 local function getFoamSample(sampleIndex, timeNow, centerX, centerZ)
-	local angle = sampleIndex * 2.399963
-	local radius = 35 + (sampleIndex % 7) * 19
-	local base = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+	local base = foamSamples[sampleIndex]
 	local point = getWavePosition(base, timeNow, centerX, centerZ)
 	local worldX = centerX + point.X
 	local worldZ = centerZ + point.Z
 	local crest = 0
+	local totalAmplitude = 0
 	for _, wave in ipairs(waves) do
 		local k = (2 * math.pi) / wave.wavelength
 		local theta = k * (wave.direction.X * worldX + wave.direction.Y * worldZ) - timeNow * wave.speed + wave.phase
-		crest = math.max(crest, math.abs(math.cos(theta)) * wave.amplitude / 4.8)
+		-- 골짜기에는 거품이 생기지 않도록 파도 꼭대기 방향만 누적합니다.
+		crest += math.max(0, math.cos(theta)) * wave.amplitude
+		totalAmplitude += wave.amplitude
 	end
-	return point, crest
+	return point, crest / math.max(totalAmplitude, 0.001)
 end
 
 local elapsed = 0
@@ -325,11 +349,13 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 		updateCaustics(timeNow)
 		for index, foam in ipairs(foamPieces) do
 			local point, crest = getFoamSample(index, timeNow, centerX, centerZ)
-			local visible = crest > 0.78
-			foam.Transparency = visible and math.clamp(0.78 - crest * 0.28, 0.28, 0.68) or 1
-			foam.Size = Vector3.new(0.08, 0.8 + crest * 1.2, 0.28 + crest * 0.45)
-			foam.CFrame = CFrame.new(centerX + point.X, SURFACE_HEIGHT + point.Y + 0.12, centerZ + point.Z)
-				* CFrame.Angles(0, timeNow * 0.18 + index, math.rad(90))
+			local visible = crest > 0.66
+			local foamStrength = math.clamp((crest - 0.58) / 0.42, 0, 1)
+			foam.Transparency = visible and (0.76 - foamStrength * 0.42) or 1
+			local length = 0.65 + foamStrength * 2.0
+			foam.Size = Vector3.new(0.07, length, 0.22 + foamStrength * 0.38)
+			foam.CFrame = CFrame.new(centerX + point.X, SURFACE_HEIGHT + point.Y + 0.10, centerZ + point.Z)
+				* CFrame.Angles(0, timeNow * 0.12 + index * 1.73, math.rad(90))
 		end
 		foamElapsed = 0
 	end

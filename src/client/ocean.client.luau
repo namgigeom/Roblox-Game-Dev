@@ -323,14 +323,131 @@ local function getFoamSample(sample, timeNow, centerX, centerZ)
 	return point, crest / math.max(totalAmplitude, 0.001), pulse
 end
 
+
+-- 플레이어 수영/보트 이동 뒤에 생기는 이동 포말(wake) 시스템.
+-- 캐릭터와 보트의 실제 수평 속도를 읽어 진행 방향 반대쪽으로 거품 조각을 늘어놓습니다.
+local wakeFolder = Instance.new("Folder")
+wakeFolder.Name = "LocalMovementFoam"
+wakeFolder.Parent = Workspace
+
+local wakePools = {}
+local WAKE_SEGMENTS = 9
+local WAKE_UPDATE_INTERVAL = 0.08
+local wakeRandom = Random.new(161803)
+
+local function createWakePool(key)
+	local pool = {
+		parts = {},
+		phase = wakeRandom:NextNumber(0, math.pi * 2),
+	}
+	for index = 1, WAKE_SEGMENTS do
+		local part = Instance.new("Part")
+		part.Name = "MovementFoam"
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(0.7, 0.12, 0.7)
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = Color3.fromRGB(239, 250, 247)
+		part.Transparency = 1
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		part.CastShadow = false
+		part.Parent = wakeFolder
+		pool.parts[index] = part
+	end
+	wakePools[key] = pool
+	return pool
+end
+
+local function hideWake(pool)
+	for _, part in ipairs(pool.parts) do
+		part.Transparency = 1
+	end
+end
+
+local function updateWake(key, position, velocity, speed, timeNow, isSwimming)
+	local pool = wakePools[key] or createWakePool(key)
+	if speed < (isSwimming and 2.2 or 4.0) then
+		hideWake(pool)
+		return
+	end
+
+	local direction = Vector3.new(velocity.X, 0, velocity.Z)
+	if direction.Magnitude < 0.1 then
+		hideWake(pool)
+		return
+	end
+	direction = direction.Unit
+	local side = Vector3.new(-direction.Z, 0, direction.X)
+	local wakeLength = math.clamp(speed * (isSwimming and 0.48 or 0.72), 5, 24)
+	local width = math.clamp(speed * (isSwimming and 0.10 or 0.16), 0.7, 3.2)
+
+	for index, part in ipairs(pool.parts) do
+		local alpha = index / WAKE_SEGMENTS
+		local behind = 1.8 + alpha * wakeLength
+		local spread = (alpha ^ 1.25) * width
+		local sideOffset = math.sin(timeNow * 2.2 + pool.phase + index * 0.9) * spread
+		local ripple = math.sin(timeNow * 3.1 - index * 0.75 + pool.phase) * 0.22
+		local point = position - direction * behind + side * sideOffset
+		local size = (isSwimming and 0.42 or 0.65) + alpha * (isSwimming and 0.48 or 0.85)
+		part.Size = Vector3.new(size * 1.5, 0.10, size)
+		part.CFrame = CFrame.new(point.X, SURFACE_HEIGHT + 0.22 + ripple, point.Z)
+			* CFrame.Angles(0, math.atan2(direction.X, direction.Z), 0)
+		part.Transparency = math.clamp(0.22 + alpha * 0.58 + (1 - math.clamp(speed / 24, 0, 1)) * 0.16, 0.18, 0.92)
+	end
+end
+
+local function updateMovementWakes(timeNow)
+	local activeKeys = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if humanoid and root and humanoid.Health > 0 then
+			local state = humanoid:GetState()
+			local swimming = state == Enum.HumanoidStateType.Swimming
+			local seated = humanoid.SeatPart ~= nil
+			if swimming and not seated then
+				local velocity = root.AssemblyLinearVelocity
+				local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+				local key = "Swimmer_" .. player.UserId
+				activeKeys[key] = true
+				updateWake(key, root.Position, velocity, speed, timeNow, true)
+			end
+		end
+	end
+
+	for _, model in ipairs(Workspace:GetChildren()) do
+		if model:IsA("Model") and model.Name:match("_Boat$") then
+			local hull = model:FindFirstChild("Hull")
+			if hull and hull:IsA("BasePart") then
+				local velocity = hull.AssemblyLinearVelocity
+				local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+				local key = "Boat_" .. model.Name
+				activeKeys[key] = true
+				updateWake(key, hull.Position, velocity, speed, timeNow, false)
+			end
+		end
+	end
+
+	for key, pool in pairs(wakePools) do
+		if not activeKeys[key] then
+			hideWake(pool)
+		end
+	end
+end
+
 local elapsed = 0
 local colorElapsed = 0
 local foamElapsed = 0
+local wakeElapsed = 0
 local connection
 connection = RunService.RenderStepped:Connect(function(deltaTime)
 	elapsed += deltaTime
 	colorElapsed += deltaTime
 	foamElapsed += deltaTime
+	wakeElapsed += deltaTime
 	if elapsed < UPDATE_INTERVAL then
 		return
 	end
@@ -387,6 +504,11 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 		foamElapsed = 0
 	end
 
+	if wakeElapsed >= WAKE_UPDATE_INTERVAL then
+		updateMovementWakes(timeNow)
+		wakeElapsed = 0
+	end
+
 	elapsed = 0
 end)
 
@@ -402,6 +524,9 @@ script.Destroying:Connect(function()
 	end
 	if causticFolder then
 		causticFolder:Destroy()
+	end
+	if wakeFolder then
+		wakeFolder:Destroy()
 	end
 	if editableMesh then
 		editableMesh:Destroy()

@@ -862,3 +862,27 @@
   - `git pull origin main` 후 Studio Stop → Play.
   - 수영/보트 이동 시 후류 방향과 수면 높이 확인.
   - 보트 속도와 수영 속도에 맞춰 후류 길이/폭 조정.
+
+
+### 46. Rojo/Studio 최신 코드 실행 여부 진단 로그 추가
+
+- 작업일: 2027-01-02
+- 목표: GitHub에 반영된 최신 클라이언트/서버 코드가 Roblox Studio에서 실제 실행되는지 Output 로그만으로 구분.
+- 수정 파일:
+  - `src/client/ocean.client.luau`
+  - `src/server/boat-fishing.server.luau`
+  - `PROJECT_CHANGELOG.md`
+- 변경 내용:
+  - 클라이언트 바다 스크립트 최상단에 `[SYNC_DIAG_20270102_CLIENT] 최신 클라이언트 바다 스크립트 실행됨` 출력 추가.
+  - 서버 보트/낚시 스크립트 최상단에 `[SYNC_DIAG_20270102_SERVER] 최신 서버 보트/낚시 스크립트 실행됨` 출력 추가.
+  - 게임 기능과 동작 로직은 변경하지 않고 실행 확인 로그만 추가.
+- Git 커밋 SHA:
+  - 클라이언트 코드: `fb90a33a94f0a984a833fb920daa267371e69252`
+  - 서버 코드: `6ebc3e5569e835c5e70cbd7528bd2749df669560`
+  - 변경 이력: 작업 후 기록
+- 테스트 상태: GitHub 반영 완료. Roblox Studio 실행 로그는 사용자가 최신 파일 동기화 후 Output에서 확인해야 하므로 아직 미검증.
+- 남은 작업:
+  - 로컬에서 `git pull origin main` 실행.
+  - Studio에서 게임을 실행하고 Output에 CLIENT와 SERVER 고유 로그가 각각 나타나는지 확인.
+  - 둘 다 보이면 동기화는 정상이며, 한쪽만 보이면 해당 스크립트의 Rojo 매핑/실행 위치를 점검.
+  - 둘 다 보이지 않으면 Git pull, Rojo 연결 또는 실행 중인 Studio 프로젝트 경로부터 확인.

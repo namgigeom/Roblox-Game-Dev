@@ -111,8 +111,8 @@ oceanSurface.CanQuery = false
 oceanSurface.CastShadow = false
 oceanSurface.Material = Enum.Material.SmoothPlastic
 oceanSurface.Color = Color3.fromRGB(255, 255, 255)
-oceanSurface.Transparency = 0.12
-oceanSurface.Reflectance = 0.32
+oceanSurface.Transparency = 0.10
+oceanSurface.Reflectance = 0.38
 oceanSurface.CFrame = CFrame.new(0, SURFACE_HEIGHT, 0)
 oceanSurface.Parent = Workspace
 
@@ -134,10 +134,10 @@ end
 -- 여러 방향/파장/높이의 파도를 합칩니다.
 -- 파도 높이도 위치에 따라 천천히 달라져 넓은 구간마다 큰 파도와 작은 파도가 섞입니다.
 local waves = {
-	{direction = Vector2.new(1.0, 0.22).Unit, amplitude = 4.8, wavelength = 300, speed = 0.62, steepness = 0.42, phase = 0.4},
-	{direction = Vector2.new(0.35, 1.0).Unit, amplitude = 2.6, wavelength = 190, speed = 0.78, steepness = 0.34, phase = 2.1},
-	{direction = Vector2.new(-0.72, 0.55).Unit, amplitude = 1.35, wavelength = 105, speed = 1.05, steepness = 0.22, phase = 4.0},
-	{direction = Vector2.new(0.82, -0.48).Unit, amplitude = 0.65, wavelength = 58, speed = 1.32, steepness = 0.16, phase = 5.2},
+	{direction = Vector2.new(1.0, 0.22).Unit, amplitude = 3.6, wavelength = 300, speed = 0.58, steepness = 0.36, phase = 0.4},
+	{direction = Vector2.new(0.35, 1.0).Unit, amplitude = 1.9, wavelength = 190, speed = 0.72, steepness = 0.30, phase = 2.1},
+	{direction = Vector2.new(-0.72, 0.55).Unit, amplitude = 0.95, wavelength = 105, speed = 0.96, steepness = 0.20, phase = 4.0},
+	{direction = Vector2.new(0.82, -0.48).Unit, amplitude = 0.42, wavelength = 58, speed = 1.18, steepness = 0.14, phase = 5.2},
 }
 
 local function getWavePosition(basePosition, timeNow, centerX, centerZ)
@@ -178,8 +178,8 @@ local islandShallows = {
 	{position = Vector2.new(-160, -900), radius = 23},
 }
 
-local shallowColor = Color3.fromRGB(80, 205, 185)
-local deepColor = Color3.fromRGB(12, 48, 82)
+local shallowColor = Color3.fromRGB(72, 184, 169)
+local deepColor = Color3.fromRGB(13, 57, 86)
 
 local function getShallowFactor(worldX, worldZ)
 	local nearest = math.huge

@@ -274,28 +274,53 @@ local function updateCaustics(timeNow)
 	end
 end
 
+-- 해안선 바로 바깥쪽에 포말 조각을 섬별 링 형태로 배치합니다.
+-- 메인섬은 18개, 주변 6개 섬은 각 4개로 총 42개만 사용합니다.
+-- 각 조각은 파도 높이/마루에 따라 밝아졌다 사라져 연속 거품처럼 보이게 합니다.
 local foamSamples = {}
-for index = 1, #foamPieces do
-	local angle = foamRandom:NextNumber(0, math.pi * 2)
-	local radius = math.sqrt(foamRandom:NextNumber(0.08, 1)) * 760
-	foamSamples[index] = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+local foamIndex = 0
+for islandIndex, island in ipairs(islandShallows) do
+	local segmentCount = islandIndex == 1 and 18 or 4
+	local shorelineRadius = island.radius + (islandIndex == 1 and 10 or 3)
+	for segment = 1, segmentCount do
+		foamIndex += 1
+		local angle = (segment / segmentCount) * math.pi * 2
+			+ (islandIndex * 0.37)
+			+ foamRandom:NextNumber(-0.10, 0.10)
+		local radius = shorelineRadius + foamRandom:NextNumber(-2.5, 2.5)
+		foamSamples[foamIndex] = {
+			position = Vector3.new(
+				island.position.X + math.cos(angle) * radius,
+				0,
+				island.position.Y + math.sin(angle) * radius
+			),
+			angle = angle,
+			phase = foamRandom:NextNumber(0, math.pi * 2),
+			length = foamRandom:NextNumber(2.0, 4.2),
+		}
+	end
 end
 
-local function getFoamSample(sampleIndex, timeNow, centerX, centerZ)
-	local base = foamSamples[sampleIndex]
-	local point = getWavePosition(base, timeNow, centerX, centerZ)
+local function getFoamSample(sample, timeNow, centerX, centerZ)
+	local localBase = Vector3.new(
+		sample.position.X - centerX,
+		0,
+		sample.position.Z - centerZ
+	)
+	local point = getWavePosition(localBase, timeNow, centerX, centerZ)
 	local worldX = centerX + point.X
 	local worldZ = centerZ + point.Z
 	local crest = 0
 	local totalAmplitude = 0
 	for _, wave in ipairs(waves) do
 		local k = (2 * math.pi) / wave.wavelength
-		local theta = k * (wave.direction.X * worldX + wave.direction.Y * worldZ) - timeNow * wave.speed + wave.phase
-		-- 골짜기에는 거품이 생기지 않도록 파도 꼭대기 방향만 누적합니다.
+		local theta = k * (wave.direction.X * worldX + wave.direction.Y * worldZ)
+			- timeNow * wave.speed + wave.phase
 		crest += math.max(0, math.cos(theta)) * wave.amplitude
 		totalAmplitude += wave.amplitude
 	end
-	return point, crest / math.max(totalAmplitude, 0.001)
+	local pulse = (math.sin(timeNow * 1.7 + sample.phase) + 1) * 0.5
+	return point, crest / math.max(totalAmplitude, 0.001), pulse
 end
 
 local elapsed = 0
@@ -348,14 +373,16 @@ connection = RunService.RenderStepped:Connect(function(deltaTime)
 	if foamElapsed >= FOAM_UPDATE_INTERVAL then
 		updateCaustics(timeNow)
 		for index, foam in ipairs(foamPieces) do
-			local point, crest = getFoamSample(index, timeNow, centerX, centerZ)
-			local visible = crest > 0.66
-			local foamStrength = math.clamp((crest - 0.58) / 0.42, 0, 1)
-			foam.Transparency = visible and (0.76 - foamStrength * 0.42) or 1
-			local length = 0.65 + foamStrength * 2.0
-			foam.Size = Vector3.new(0.07, length, 0.22 + foamStrength * 0.38)
-			foam.CFrame = CFrame.new(centerX + point.X, SURFACE_HEIGHT + point.Y + 0.10, centerZ + point.Z)
-				* CFrame.Angles(0, timeNow * 0.12 + index * 1.73, math.rad(90))
+			local sample = foamSamples[index]
+			local point, crest, pulse = getFoamSample(sample, timeNow, centerX, centerZ)
+			local foamStrength = math.clamp((crest - 0.30) / 0.70, 0, 1)
+			local visible = foamStrength > 0.08
+			foam.Transparency = visible and (0.82 - foamStrength * (0.34 + pulse * 0.12)) or 1
+			local length = sample.length * (0.72 + foamStrength * 0.45)
+			foam.Size = Vector3.new(0.07, length, 0.30 + foamStrength * 0.34)
+			local tangentAngle = sample.angle + math.pi * 0.5
+			foam.CFrame = CFrame.new(centerX + point.X, SURFACE_HEIGHT + point.Y + 0.14, centerZ + point.Z)
+				* CFrame.Angles(0, tangentAngle, math.rad(90))
 		end
 		foamElapsed = 0
 	end

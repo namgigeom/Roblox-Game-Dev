@@ -1,3 +1,6 @@
+-- [SYNC_DIAG_20270102_SERVER] 이 문구가 Output에 보이면 최신 boat-fishing.server.luau가 실행 중입니다.
+print("[SYNC_DIAG_20270102_SERVER] 최신 서버 보트/낚시 스크립트 실행됨")
+
 -- 보트 아이템 소환과 낚싯대 기본 시스템
 -- Server = 서버: 보트 생성, 이동, 낚시 보상처럼 공정성이 필요한 처리를 담당합니다.
 
